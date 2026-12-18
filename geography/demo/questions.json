@@ -1,0 +1,154 @@
+[
+  {
+    "id": "demo-1",
+    "group": "item-1",
+    "source": "NEST 原创练习 1",
+    "material": "",
+    "images": [],
+    "prompt": "受热空气倾向于怎样运动？",
+    "options": [
+      "上升",
+      "下沉"
+    ],
+    "task": "demo",
+    "point": "03-02-01",
+    "links": [
+      "D01"
+    ]
+  },
+  {
+    "id": "demo-2",
+    "group": "item-2",
+    "source": "NEST 原创练习 2",
+    "material": "",
+    "images": [],
+    "prompt": "气压梯度力水平分量指向哪里？",
+    "options": [
+      "高压侧",
+      "低压侧"
+    ],
+    "task": "demo",
+    "point": "03-02-01",
+    "links": [
+      "D02"
+    ]
+  },
+  {
+    "id": "demo-3",
+    "group": "item-3",
+    "source": "NEST 原创练习 3",
+    "material": "",
+    "images": [],
+    "prompt": "夏至时太阳直射点位于哪里？",
+    "options": [
+      "北回归线",
+      "赤道",
+      "南回归线"
+    ],
+    "task": "demo",
+    "point": "03-02-02",
+    "links": [
+      "D03"
+    ]
+  },
+  {
+    "id": "demo-4",
+    "group": "item-4",
+    "source": "NEST 原创练习 4",
+    "material": "",
+    "images": [],
+    "prompt": "对比一月，七月气压带整体偏向哪里？",
+    "options": [
+      "北",
+      "南"
+    ],
+    "task": "demo",
+    "point": "03-02-02",
+    "links": [
+      "D04"
+    ]
+  },
+  {
+    "id": "demo-5",
+    "group": "item-5",
+    "source": "NEST 原创练习 5",
+    "material": "",
+    "images": [],
+    "prompt": "用一句话描述海陆热力差异。",
+    "options": [],
+    "task": "demo",
+    "point": "03-02-03",
+    "links": [
+      "D05",
+      "D06"
+    ]
+  },
+  {
+    "id": "demo-6",
+    "group": "item-6",
+    "source": "NEST 原创练习 6",
+    "material": "",
+    "images": [],
+    "prompt": "判断季风时，要对比哪一项？",
+    "options": [
+      "两季盛行风向",
+      "一天的最高气温"
+    ],
+    "task": "demo",
+    "point": "03-02-04",
+    "links": [
+      "D07"
+    ]
+  },
+  {
+    "id": "demo-7",
+    "group": "item-7",
+    "source": "NEST 原创练习 7",
+    "material": "",
+    "images": [],
+    "prompt": "从北方吹来的风叫什么？",
+    "options": [
+      "北风",
+      "南风"
+    ],
+    "task": "demo",
+    "point": "03-02-04",
+    "links": [
+      "D08"
+    ]
+  },
+  {
+    "id": "demo-8",
+    "group": "item-8",
+    "source": "NEST 原创练习 8",
+    "material": "",
+    "images": [],
+    "prompt": "东南风吹向哪里？",
+    "options": [
+      "东南",
+      "西北"
+    ],
+    "task": "demo",
+    "point": "03-02-04",
+    "links": [
+      "D08"
+    ]
+  },
+  {
+    "id": "demo-9",
+    "group": "item-9",
+    "source": "NEST 原创练习 9",
+    "material": "",
+    "images": [],
+    "prompt": "气流从西向东吹，风向是什么？",
+    "options": [
+      "东风",
+      "西风"
+    ],
+    "task": "demo",
+    "point": "03-02-04",
+    "links": [
+      "D08"
+    ]
+  }
+]

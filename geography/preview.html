@@ -1,0 +1,182 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEST · 地理书架</title>
+<style>body{margin:0;background:#f1e5d6;display:grid;place-items:center;height:100dvh}#book{position:relative;width:min(100vw,510px);height:100dvh;overflow:hidden}@media(min-width:560px){#book{border-radius:26px;height:min(94dvh,940px);box-shadow:0 12px 55px #67352e29}}</style>
+<div id="book"></div><script>function mountStudy(host,api,pack,css){
+ const {cards,questions,points}=pack,root=host.shadowRoot||host.attachShadow({mode:'open'})
+ root.innerHTML='<style>'+css+'</style><div class="shell"><header></header><main></main><footer></footer></div>'
+ const $=s=>root.querySelector(s),main=$('main'),foot=$('footer')
+ const state=api.read()||{seen:[],draft:{},reports:[],last:null}
+ const save=()=>api.write(state), byId=id=>questions.find(q=>q.id===id)
+ let page='shelf',idx=0,side=0,qi=0,review=false,run=null,report,scroll=0,returnPage='toc'
+ let selected=new Set(Object.keys(points)),size=5,random=true
+ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+ const btn=(act,label,cls='chip',off=false)=>'<button type="button" data-c="'+act+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
+ const tag=s=>'<div class="tag">'+s+'</div>',meter=(n,d)=>'<div class="meter"><i style="width:'+100*n/d+'%"></i></div>'
+ const linked=c=>questions.filter(q=>q.links.includes(c.id)),answered=x=>!!String(x??'').trim()
+ const status=c=>linked(c).every(q=>answered(state.draft[q.id]))?'已作答':state.seen.includes(c.id)?'已浏览':''
+ const image=(url,caption)=>'<button class="image" data-c="zoom"><img src="'+url+'" alt="'+esc(caption)+'"><small>'+esc(caption)+'　⊕ 放大</small></button>'
+ function draw(title,html,bottom='',back='back'){
+ page==='shelf'?main.className='desk':main.className=''
+ $('header').innerHTML=(back?btn(back,'‹','circle'):'')+'<b>'+title+'</b><span id="clock"></span>'+(['card','practice'].includes(page)?btn('toc','目录'):'')
+ if(back)$('header button').setAttribute('aria-label','返回')
+ main.innerHTML=html;main.scrollTop=0;foot.innerHTML=bottom;foot.style.display=bottom?'flex':'none';clock()
+ }
+ function clock(){if($('#clock'))$('#clock').textContent=api.clock()}
+ let interval=setInterval(clock,500)
+ function close(){clearInterval(interval);root.replaceChildren();api.close()}
+ function shelf(){
+ page='shelf'
+ draw('我的书架','<h1>小窝书架</h1><p>选一本书，慢慢读。</p><div class="shelf">'+
+ '<svg class="plant" viewBox="0 0 100 160"><path fill="#658273" d="M59 123Q2 88 12 55Q57 59 59 123M55 107Q19 31 51 9Q78 43 55 107M56 105Q64 43 96 42Q102 82 56 105"/><path fill="#b96950" d="M23 106H91L83 154Q55 165 32 154Z"/><path fill="#db936e" d="M20 102H93V117H20Z"/></svg>'+
+ '<button class="cover" data-c="toc" aria-label="自然地理基础，打开目录">'+pack.cover+'</button>'+
+ '<svg class="books" viewBox="0 0 90 90"><path fill="#c38652" d="M36 67H53L59 85H73V90H17V85H31Z"/><circle cx="45" cy="38" r="34" fill="#a2c3bc" stroke="#925e3e" stroke-width="4"/><path fill="#527d64" d="M13 30L26 14L35 21L53 15L69 24L68 30L57 38L42 35L34 44L23 37ZM34 45L52 41L59 53L49 68L39 57Z"/><path stroke="#ffe2ad" fill="none" d="M13 26L76 51M43 5Q2 33 35 69M53 7Q79 38 37 70"/></svg><div class="rail"></div></div>'+
+ '<div class="panel"><div class="tag">选择性必修 1　·　第三章第二节</div><h2>气压带和风带</h2><small>4 个主考点　·　8 张卡片　·　'+questions.length+' 道练习</small>'+meter(state.seen.length,cards.length)+'<small>已浏览 '+state.seen.length+' / '+cards.length+' 张　·　'+api.label+'</small></div>',
+ btn('toc','打开教材','primary grow')+(state.last?btn('resume','继续学习','secondary'):''),api.closeable?'leave':'')
+ }
+ function toc(){
+ page='toc'
+ draw('自然地理基础','<div class="panel hero">'+tag('第三章　大气的运动 · 试读')+'<h2>第二节　气压带和风带</h2><small>已浏览 '+state.seen.length+' / 8 张 · 本节练习暂不判分</small>'+
+ (state.reports.length?btn('report:0','最近复习　'+state.reports[0].date+' · 作答 '+state.reports[0].done+' / '+state.reports[0].ids.length+' ›','chip wide'):'')+'</div>'+
+ Object.entries(points).map(([id,p])=>'<details open class="block"><summary>'+p+'</summary>'+cards.map((c,i)=>c.point===id?btn('card:'+i,'<span class="mark">'+c.id+'</span><span class="grow '+(status(c)==='已浏览'?'seen':'')+'">'+esc(c.title)+'</span><small>'+status(c)+'</small>›','link'):'').join('')+'</details>').join('')+
+ (state.reports.length>1?'<details class="block"><summary>以往复习记录</summary>'+state.reports.map((r,i)=>btn('report:'+i,r.date+' · 作答 '+r.done+' / '+r.ids.length+' ›','link')).join('')+'</details>':'')+
+ '<small>人教版 · 2020 年 6 月第 1 版 · 教材第 48 页起<br>试读仅开放这一节。提交与订正功能待标答补齐后开放。</small>',
+ btn('shelf','书架','chip')+(state.last?btn('resume','继续学习','secondary'):'')+btn('setup','复习检测','primary grow'))
+ }
+ function card(i,keep=false){
+ idx=i;page='card';side=0;review=false
+ const c=cards[i]
+ if(!state.seen.includes(c.id))state.seen.push(c.id)
+ state.last=c.id;save()
+ draw('知识卡片　'+(i+1)+' / '+cards.length,meter(i+1,cards.length)+'<article class="paper">'+tag(c.id+'　·　'+points[c.point])+'<h2>'+esc(c.title)+'</h2><p>'+esc(c.ask)+'</p><p class="summary">'+esc(c.summary)+'</p>'+
+ c.blocks.map(b=>b.image?image(b.image,b.caption||c.title):'<p>'+esc(b.text)+'</p>').join('')+
+ '<details class="source"><summary>资料出处</summary><small>'+esc(c.source)+'<br>'+esc(c.pages)+'<br>浅绿色段落为依据大纲整理的摘要。</small></details></article>',
+ btn('prev','上一张','chip',!i)+btn('flip','翻面做题 · '+linked(c).length,'primary grow')+btn('next',i===cards.length-1?'回目录':'下一张','chip'))
+ if(keep)main.scrollTop=scroll
+ }
+ function setup(){
+ page='setup'
+ const pool=questions.filter(q=>selected.has(q.point))
+ draw('复习检测','<h2>今天练哪些考点？</h2><p class="muted">第三章第二节 · 先选考点，再从每个考点抽题。同一轮不重复出题。</p><div class="panel">'+Object.entries(points).map(([id,p])=>'<label><input type="checkbox" data-point="'+id+'" '+(selected.has(id)?'checked':'')+'>'+p+'<small class="right">'+questions.filter(q=>q.point===id).length+' 题</small></label>').join('')+'</div><div class="panel"><h3>本轮题量</h3><div class="counts">'+[3,5,99].map(n=>btn('size:'+n,n===99?'全部':n+' 题',n===size?'primary':'chip')).join('')+'</div><label><input type="checkbox" id="random" '+(random?'checked':'')+'>随机抽取</label><small>关闭后按考点轮流选题。错题优先将在支持判分后开放。</small></div>',btn('start','开始复习 · '+Math.min(size,pool.length)+' 题','primary grow',!pool.length))
+ }
+ function shuffle(list){if(random)for(let i=list.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
+ function start(){
+ const pools=Object.keys(points).filter(id=>selected.has(id)).map(id=>shuffle(questions.filter(q=>q.point===id)))
+ const ids=[];while(pools.some(a=>a.length)&&ids.length<size)for(const p of shuffle([...pools]))if(p.length&&ids.length<size)ids.push(p.shift().id)
+ run={ids,answers:{}};qi=0;review=true;practice()
+ }
+ function hideNumbers(focus=false){
+ const panel=$('#numbers')
+ if(!panel)return
+ panel.remove()
+ const toggle=$('#questionCount')
+ toggle.setAttribute('aria-expanded','false')
+ if(focus)toggle.focus({preventScroll:true})
+ }
+ function toggleNumbers(){
+ if($('#numbers'))return hideNumbers(true)
+ const list=review?run.ids:linked(cards[idx]).map(q=>q.id)
+ const answers=review?run.answers:state.draft
+ const panel=document.createElement('section')
+ panel.id='numbers'
+ panel.setAttribute('aria-label','选择题号')
+ panel.innerHTML='<div class="row"><strong>选择题号</strong><small class="right">已作答 '+list.filter(id=>answered(answers[id])).length+' / '+list.length+'</small></div><div class="numberGrid">'+
+ list.map((id,i)=>{
+  const done=answered(answers[id])
+  return '<button data-c="jump:'+i+'" aria-label="第'+(i+1)+'题，'+(done?'已作答':'未作答')+'" class="'+(done?'done':'')+'"'+(i===qi?' aria-current="step"':'')+'>'+(i+1)+'</button>'
+ }).join('')+'</div>'
+ $('header').append(panel)
+ $('#questionCount').setAttribute('aria-expanded','true')
+ const current=panel.querySelector('[aria-current]')
+ current.scrollIntoView({block:'nearest'})
+ current.focus({preventScroll:true})
+ }
+ function practice(){
+ page=review?'review':'practice'
+ const list=review?run.ids.map(byId):linked(cards[idx]),q=list[qi],a=review?run.answers:state.draft
+ const last=qi===list.length-1
+ const count=(qi+1)+' / '+list.length
+ const picker=list.length>1?'<button id="questionCount" data-c="numbers" aria-expanded="false" aria-label="选择题号，当前 '+count+'">'+count+'</button>':'　'+count
+ draw((review?'复习检测':'随堂练习')+picker,
+ '<article class="paper">'+tag(review?'本节自测':esc(q.fit))+'<p>'+esc(q.material)+'</p>'+q.images.map((v,i)=>image(v,'试题配图 '+(i+1))).join('')+
+ '<p><strong>'+esc(q.prompt)+'</strong></p>'+
+ (q.options.length?q.options.map((o,i)=>btn('pick:'+i,'<span>'+('ABCD'[i])+'</span>'+esc(o),'option'+(a[q.id]===i?' picked':''))).join(''):'<textarea maxlength="1500" placeholder="写下你的思路…" aria-label="作答">'+esc(a[q.id])+'</textarea>')+
+ '<div class="note muted" id="hint">'+(answered(a[q.id])?'已记录作答':'可以跳过')+' · 本次不判分</div><details class="source"><summary>题目出处</summary><small>'+esc(q.source)+'</small></details></article>',
+ (!review?btn('front','翻回知识','secondary'):'')+(qi?btn('prevQ','上一题'):'')+btn('nextQ',!last?'下一题':review?'查看报告':idx<cards.length-1?'下一张':'返回目录','primary grow'))
+ const update=v=>{a[q.id]=v;if(!review)save();$('#hint').textContent=(answered(v)?'已记录作答':'可以跳过')+' · 本次不判分'}
+ main.querySelectorAll('.option').forEach((b,i)=>b.onclick=()=>{update(i);main.querySelectorAll('.option').forEach((v,j)=>v.classList.toggle('picked',i===j))})
+ if($('textarea'))$('textarea').oninput=e=>update(e.target.value)
+ }
+ function finish(){
+ run.date=new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
+ run.done=run.ids.filter(id=>answered(run.answers[id])).length
+ state.reports.unshift(run);state.reports.length=Math.min(30,state.reports.length);save();run=null;show(0)
+ }
+ function show(i){
+ page='report';report=state.reports[i]
+ draw('本节复习记录','<div class="panel hero">'+tag(report.date)+'<h2>作答 '+report.done+' / '+report.ids.length+' 题</h2><small>涉及 '+new Set(report.ids.map(id=>byId(id).point)).size+' 个考点 · 本次仅记录作答，不计算正确率</small></div>'+
+ report.ids.map((id,j)=>{let q=byId(id),v=report.answers[id]
+ return '<details class="block"><summary>'+(j+1)+'. '+points[q.point]+'　'+(answered(v)?'已作答':'跳过')+'</summary><p>'+esc(q.prompt)+'</p><p>你的作答　'+(answered(v)?esc(q.options.length?'ABCD'[v]+' · '+q.options[v]:v):'—')+'</p><small>'+esc(q.source)+'</small>'+q.links.map(k=>btn('card:'+cards.findIndex(c=>c.id===k),'回看 '+k+' ›','link')).join('')+'</details>'}).join('')+'<small>仅保留最近 30 次复习。'+api.label+'。</small>',btn('toc','返回目录','secondary')+btn('setup','再练一次','primary grow'))
+ }
+ function back(){
+ if($('#numbers'))return hideNumbers(true)
+ if($('.zoom')){$('.zoom').remove();return}
+ if(page==='shelf'){if(api.closeable)close();return}
+ if(page==='toc')return shelf()
+ if(page==='practice')return card(idx,true)
+ if(page==='review'){
+ if(qi){qi--;return practice()}
+ if(!confirm('退出本轮复习？本轮作答不会保存。'))return
+ run=null;return setup()}
+ toc()
+ }
+ function click(e){
+ const b=e.target.closest('[data-c]')
+ if($('#numbers')&&!e.target.closest('#numbers,#questionCount')&&b?.dataset.c!=='back')hideNumbers()
+ if(!b)return
+ const [act,v]=b.dataset.c.split(':')
+ switch(act){
+ case 'numbers':toggleNumbers();break
+ case 'jump':
+  if(qi===+v)return hideNumbers(true)
+  qi=+v;practice();$('#questionCount').focus({preventScroll:true});break
+ case 'leave':close();break
+ case 'back':back();break
+ case 'toc':toc();break
+ case 'shelf':shelf();break
+ case 'resume':card(Math.max(0,cards.findIndex(c=>c.id===state.last)));break
+ case 'card':card(+v);break
+ case 'prev':card(idx-1);break
+ case 'next':idx+1<cards.length?card(idx+1):toc();break
+ case 'flip':scroll=main.scrollTop;qi=0;practice();break
+ case 'front':card(idx,true);break
+ case 'setup':setup();break
+ case 'size':size=+v;setup();break
+ case 'start':start();break
+ case 'report':show(+v);break
+ case 'prevQ':qi--;practice();break
+ case 'nextQ':if(++qi<(review?run.ids.length:linked(cards[idx]).length))practice();else if(review)finish();else idx+1<cards.length?card(idx+1):toc();break
+ case 'zoom':{
+ const layer=document.createElement('aside');layer.className='zoom';layer.innerHTML='<header>'+btn('back','收起')+btn('scale:0.66','缩小')+btn('scale:1.5','放大')+'</header><div></div>'
+ layer.lastChild.append(b.querySelector('img').cloneNode());$('.shell').append(layer);layer.querySelector('button').focus();break}
+ case 'scale':{const img=$('.zoom img');img.style.width=Math.max(100,Math.min(500,(parseFloat(img.style.width)||100)*Number(v)))+'%';break}
+ }
+ }
+ const shell=$('.shell')
+ shell.onclick=click
+ shell.onchange=e=>{let input=e.target;if(input.dataset.point){if(input.checked)selected.add(input.dataset.point);else selected.delete(input.dataset.point);setup()}else if(input.id==='random')random=input.checked}
+ let startXY
+ shell.ontouchstart=e=>{startXY=page==='card'&&!$('.zoom')&&e.touches.length===1?e.touches[0]:null}
+ shell.ontouchend=e=>{if(!startXY||e.touches.length)return;let dx=e.changedTouches[0].clientX-startXY.clientX,dy=e.changedTouches[0].clientY-startXY.clientY;startXY=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const j=idx+(dx<0?1:-1);if(cards[j])card(j)}}
+ shelf()
+ return {back,dispose(){clearInterval(interval);root.replaceChildren()}}
+}
+
+const libraryPack={"cards": [{"id": "D01", "point": "03-02-01", "title": "赤道附近的空气", "ask": "赤道附近的空气受热后怎样运动？", "summary": "近地面空气受热膨胀，密度减小，容易上升。", "blocks": [{"text": "试着用向上的箭头表示空气的垂直运动。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D02", "point": "03-02-01", "title": "从高压到低压", "ask": "近地面的风为什么会吹起来？", "summary": "水平气压梯度力由高压指向低压。", "blocks": [{"text": "在纸上画出两条平行等压线，标明气压大小，再画出水平气压梯度力。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D03", "point": "03-02-02", "title": "太阳直射点", "ask": "一年中太阳直射点如何移动？", "summary": "太阳直射点在南北回归线之间往返移动。", "blocks": [{"text": "观察春分到夏至的变化，判断太阳直射点在哪个半球。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D04", "point": "03-02-02", "title": "风带的移动", "ask": "怎样记住风带的季节移动？", "summary": "整体而言，气压带和风带的位置随太阳直射点的季节移动而变化。", "blocks": [{"text": "以北半球为参照，对比一月与七月的分布。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D05", "point": "03-02-03", "title": "海陆温差", "ask": "同样受热，海陆升温速度相同吗？", "summary": "同等条件下，陆地通常比海洋升温快。", "blocks": [{"text": "用一盆干沙与一盆水做类比。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D06", "point": "03-02-03", "title": "季节性气压中心", "ask": "冬季大陆上的空气有什么变化？", "summary": "冬季大陆降温，近地面容易形成冷高压。", "blocks": [{"text": "尝试将气温变化与空气密度变化联系起来。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D07", "point": "03-02-04", "title": "认识季风", "ask": "怎样识别季风？", "summary": "季风的一个重要特征是盛行风向随季节明显改变。", "blocks": [{"text": "比较两季风向时，记住风向指风吹来的方向。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}, {"id": "D08", "point": "03-02-04", "title": "风向小练习", "ask": "看风向时先看哪里？", "summary": "先判方向，再判断气流从哪里来。", "blocks": [{"text": "翻面后可以用顶部的题号按钮，在三道独立练习间跳转。"}], "source": "NEST 原创交互示例", "pages": "演示内容，未引用试卷。"}], "questions": [{"id": "demo-1", "group": "item-1", "source": "NEST 原创练习 1", "material": "", "images": [], "prompt": "受热空气倾向于怎样运动？", "options": ["上升", "下沉"], "task": "demo", "point": "03-02-01", "links": ["D01"], "fit": "配套练习"}, {"id": "demo-2", "group": "item-2", "source": "NEST 原创练习 2", "material": "", "images": [], "prompt": "气压梯度力水平分量指向哪里？", "options": ["高压侧", "低压侧"], "task": "demo", "point": "03-02-01", "links": ["D02"], "fit": "配套练习"}, {"id": "demo-3", "group": "item-3", "source": "NEST 原创练习 3", "material": "", "images": [], "prompt": "夏至时太阳直射点位于哪里？", "options": ["北回归线", "赤道", "南回归线"], "task": "demo", "point": "03-02-02", "links": ["D03"], "fit": "配套练习"}, {"id": "demo-4", "group": "item-4", "source": "NEST 原创练习 4", "material": "", "images": [], "prompt": "对比一月，七月气压带整体偏向哪里？", "options": ["北", "南"], "task": "demo", "point": "03-02-02", "links": ["D04"], "fit": "配套练习"}, {"id": "demo-5", "group": "item-5", "source": "NEST 原创练习 5", "material": "", "images": [], "prompt": "用一句话描述海陆热力差异。", "options": [], "task": "demo", "point": "03-02-03", "links": ["D05", "D06"], "fit": "配套练习"}, {"id": "demo-6", "group": "item-6", "source": "NEST 原创练习 6", "material": "", "images": [], "prompt": "判断季风时，要对比哪一项？", "options": ["两季盛行风向", "一天的最高气温"], "task": "demo", "point": "03-02-04", "links": ["D07"], "fit": "配套练习"}, {"id": "demo-7", "group": "item-7", "source": "NEST 原创练习 7", "material": "", "images": [], "prompt": "从北方吹来的风叫什么？", "options": ["北风", "南风"], "task": "demo", "point": "03-02-04", "links": ["D08"], "fit": "配套练习"}, {"id": "demo-8", "group": "item-8", "source": "NEST 原创练习 8", "material": "", "images": [], "prompt": "东南风吹向哪里？", "options": ["东南", "西北"], "task": "demo", "point": "03-02-04", "links": ["D08"], "fit": "配套练习"}, {"id": "demo-9", "group": "item-9", "source": "NEST 原创练习 9", "material": "", "images": [], "prompt": "气流从西向东吹，风向是什么？", "options": ["东风", "西风"], "task": "demo", "point": "03-02-04", "links": ["D08"], "fit": "配套练习"}], "points": {"03-02-01": "三圈环流及气压带风带", "03-02-02": "气压带和风带的季节移动", "03-02-03": "海陆分布与气压中心", "03-02-04": "季风环流"}, "cover": "<svg viewBox=\"0 0 240 338\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs><linearGradient id=\"sky\" x2=\"0\" y2=\"1\"><stop stop-color=\"#215956\"/><stop offset=\"1\" stop-color=\"#96b9a5\"/><\/linearGradient><linearGradient id=\"ridge\"><stop stop-color=\"#183c37\"/><stop offset=\"1\" stop-color=\"#185450\"/><\/linearGradient><\/defs>\n<rect width=\"240\" height=\"338\" fill=\"url(#sky)\"/><g fill=\"#ffebbe\" text-anchor=\"middle\" font-family=\"SimSun,serif\"><text x=\"125\" y=\"45\" font-size=\"12\" letter-spacing=\"4\">高中地理<\/text><text x=\"125\" y=\"90\" font-size=\"29\" font-weight=\"bold\">自然地理基础<\/text><text x=\"125\" y=\"119\" font-size=\"14\" letter-spacing=\"2\">选择性必修 1<\/text><\/g>\n<circle cx=\"157\" cy=\"198\" r=\"43\" fill=\"#ffcf86\"/><path d=\"M0 207L35 180 57 199 86 173 136 207 191 185 240 209V338H0Z\" fill=\"#b8d0b7\"/><path d=\"M0 244L53 215 88 168 110 192 124 189 170 230 208 203 240 216V338H0\" fill=\"#548983\"/><path d=\"M64 200L88 168 110 192 122 189 137 203 104 197 99 207 86 180 83 194Z\" fill=\"#f5efcc\"/><path d=\"M0 226L74 245 136 235 197 247 240 231V338H0\" fill=\"#316761\"/><path d=\"M87 241Q181 247 118 260T155 285L52 312Q48 287 99 277T102 254Z\" fill=\"#9bc5b3\"/><path d=\"M0 257Q55 258 97 286Q183 256 240 266V338H0\" fill=\"url(#ridge)\"/>\n<g stroke=\"#f5d79a\" fill=\"none\"><rect x=\"15\" y=\"10\" width=\"216\" height=\"318\" rx=\"4\"/><path d=\"M88 137H162M118 137l7 -5 7 5 -7 5Z\"/><\/g><text x=\"125\" y=\"311\" font-size=\"11\" letter-spacing=\"4\" fill=\"#ffe8c4\" text-anchor=\"middle\">NEST · 地理<\/text><path fill=\"#0002\" d=\"M0 0H11V338H0Z\"/><path fill=\"#ea9482\" d=\"M191 0H211V35L201 28L191 35Z\"/><\/svg>\n"}, studyStyle=":host{font:16px/1.65 \"Microsoft YaHei\",\"PingFang SC\",sans-serif;color:#513636;--rose:#953d51;--line:#ebd8c6;--wood:#88543e;--sage:#396b5d}\n.shell>header{position:relative;z-index:2}\n.shell>header b:has(#questionCount){display:flex;align-items:center;gap:8px;flex-wrap:wrap}\n#questionCount{display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;font-size:15px;background:#f4e7da;border-radius:13px;padding:6px 12px;min-height:38px;font-variant-numeric:tabular-nums}\n#questionCount:after{content:\"\";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}\n#questionCount[aria-expanded=true]{background:#e2eee6;color:var(--sage)}\n#questionCount[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}\n#numbers{position:absolute;top:calc(100% + 5px);inset-inline:12px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:#fffdf7;box-shadow:0 10px 30px #53261924}\n.numberGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:10px;max-height:38dvh;overflow:auto;overscroll-behavior:contain;padding:3px}\n.numberGrid button{height:44px;border-radius:12px;background:#f5ede3;font-weight:600;position:relative}\n.numberGrid .done{background:#e3efe6;color:var(--sage)}\n.numberGrid .done:after{content:\"✓\";position:absolute;right:4px;top:0;font-size:12px}\n.numberGrid [aria-current]{background:var(--sage);color:white}\n@media(max-width:370px){.shell>header:has(#questionCount){padding-inline:8px;gap:6px}#questionCount{padding:5px 8px;font-size:14px}.shell>header b:has(#questionCount){gap:5px;font-size:14px}}\n*{box-sizing:border-box}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:none;background:none;padding:0;touch-action:manipulation}button:focus-visible{outline:3px solid #ee9967}button:disabled{opacity:.45;cursor:default}button:active{transform:translateY(1px)}.shell{height:100%;display:flex;flex-direction:column;background:#fff7ec;overflow:hidden}header,footer,.row{display:flex;align-items:center;gap:10px}header,footer{padding:12px 16px;background:#fffaf3;border-bottom:1px solid var(--line);flex:none}footer{border:0;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom))}header{padding-top:max(12px,env(safe-area-inset-top))}header b{flex:1;font-size:16px}main{overflow:auto;flex:1;overscroll-behavior:contain;padding:18px;scrollbar-width:thin}h1,h2,h3,p{margin:0 0 12px}h1,h2,h3{font-family:\"Songti SC\",SimSun,serif;line-height:1.4}h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}p{overflow-wrap:anywhere}.tag,small,summary{font-size:13px;color:#846254}small{display:block}.tag{letter-spacing:1px;font-weight:bold;color:var(--sage)}.circle,.chip,.secondary,.primary{border-radius:15px;padding:10px 14px;background:#f4e7da;line-height:1.5;font-weight:600}.circle{font:26px/36px serif;width:38px;height:38px;padding:0}.chip{font-size:13px;padding:7px 11px}.primary{background:var(--rose);color:white;box-shadow:0 3px 0 #72293b}.secondary{color:var(--rose);background:#f5e0dd}.wide{width:100%}.grow{flex:1}.right{margin-left:auto}#clock{font:600 14px monospace;color:var(--rose)}.desk{background:radial-gradient(ellipse at 50% 30%,#fff2d4,#efd1b9 74%,#deb59f);padding:0;display:flex;flex-direction:column;text-align:center}.desk h1{margin-top:25px;letter-spacing:3px}.desk p{font-size:14px}.shelf{position:relative;margin:auto 0 12px;padding-top:10px;background:linear-gradient(0deg,#c69070aa,transparent 70%)}.cover{display:block;width:clamp(158px,49%,235px);margin:0 auto;position:relative;z-index:2;box-shadow:-8px 7px 0 -3px #f7e5c1,-10px 9px 0 -3px #37574b,-15px 16px 19px #66381666;transform:rotate(-3deg);border-radius:5px 12px 10px 5px;overflow:hidden}.cover svg{display:block;width:100%}.rail{height:24px;border-radius:5px;background:linear-gradient(#f5c38f 0 20%,#ce8258 21% 30%,#ad6849 32% 80%,#86482e 82%);box-shadow:0 12px 13px #7f4d4144}.plant{position:absolute;width:24%;left:0;bottom:22px}.books{position:absolute;width:23%;right:1%;bottom:22px}.desk .panel{margin:22px 20px 24px;text-align:left}.panel,.paper,details.block{padding:16px;background:#fffef9;border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 0 #77482909;margin-bottom:14px}.paper{padding:18px;animation:flip .26s ease-out}.paper p{font-size:16px;line-height:1.85;white-space:pre-line}.summary{background:#eff3e6;border-left:3px solid #86a78c;padding:12px;border-radius:4px 12px 12px 4px;color:#345d51}.meter{height:7px;background:#f1e2d3;border-radius:7px;overflow:hidden;margin:12px 0}.meter i{height:100%;display:block;background:#65957b}.link{text-align:left;display:flex;align-items:center;width:100%;gap:8px;padding:13px 0;border-top:1px solid #f3e7dc;font-size:15px}.seen{color:#777}.mark{font-size:13px;color:var(--sage);font-weight:700}.muted{color:#846254;font-size:14px}.block summary{font-size:16px;font-weight:bold;cursor:pointer;color:#513636}.block[open] summary{padding-bottom:12px}.image{width:100%;display:block;margin:8px 0 16px}.image img{display:block;width:100%;max-height:55vh;object-fit:contain;border-radius:8px}.image small{padding-top:5px}.option,label{display:flex;align-items:flex-start;gap:10px;padding:11px;border-radius:12px;border:1px solid #ecdacf;margin:9px 0;text-align:left;width:100%}.option span{font-weight:bold;color:var(--rose)}.picked,label:has(:checked){border-color:#ad5a67;background:#fff1ee}label{cursor:pointer}input{accent-color:#953d51;width:18px;height:18px;flex:none}textarea{resize:vertical;padding:12px;width:100%;min-height:125px;border-radius:10px;background:white;border:1px solid var(--line)}.zoom{position:absolute;inset:0;background:#fffaf3;display:flex;flex-direction:column;z-index:4}.zoom div{flex:1;overflow:auto;display:flex;align-items:safe center}.zoom img{width:100%;margin:auto}.source{border-top:1px dashed #e1cbbc;padding-top:11px;margin-top:12px}.source small{white-space:pre-wrap}.source summary{cursor:pointer}.note{padding:10px 0}.counts{display:flex;gap:10px;margin:15px 0}.counts button{flex:1}.hero{background:#284f4b;color:white}.hero .tag,.hero small{color:#e9dfb6}.hero button{color:#513636}.space{margin-bottom:12px}@keyframes flip{from{opacity:.4;transform:perspective(900px) rotateY(25deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:370px){main{padding:10px}footer{gap:6px;padding:10px}.primary,.secondary{padding:10px;font-size:15px}.paper{padding:13px}}\n";
+{
+ const assets={}
+ for(const c of libraryPack.cards)for(const b of c.blocks)if(b.image)b.image=assets[b.image]
+ for(const q of libraryPack.questions)q.images=q.images.map(i=>assets[i])
+}
+
+const study=mountStudy(document.querySelector('#book'),{read:()=>null,write:()=>{},clock:()=>'',label:'试读记录仅本次有效',closeable:false},libraryPack,studyStyle)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')study.back()})
+</script></html>
