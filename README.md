@@ -2,6 +2,15 @@
 
 地理学习试点已将「书架」放在底栏第二项。下载此分支后可直接打开 [独立书架预览](geography/preview.html)。体验主页、日程和专注计时请按下文构建集成版。根目录的 `index.html` 仍是原版应用。
 
+## 2026-12-19 · 多章学习、复习报告和图片校对
+
+- 目录按教材内容生成。可按节、整章或跨章选考点，随机复习时优先轮换考点。流程图、对照表、双图放大和季节切换可用于知识卡。
+- 单选题提交后展示解析。错题可以重新作答，复习报告分别统计首次正确率和订正完成率。未判分和跳过的题不计入分母。
+- 从目录打开「进度备份」，可导出本册阅读位置、随堂作答和最近 30 次复习。导入前检查合并预览，已有有效答案优先。备份文件含明文作答，请自行妥善保管。
+- 教师端支持图片版本对照、六项核对、返修意见、记录恢复及通过图打包。使用者自行确认替换，工具不会改写原教材。
+
+本分支提供第二至四章的 **10 张原创示例卡和 11 道练习**。第四章可切换雨季与旱季，第二、四章可试答和订正。第三章沿用既有的未判分示例。实际教材、试卷、重绘任务和个人学习记录仅留在本地。
+
 ## 2026-12-19 · 实体书架与日程
 
 - 点击「书架」直接进入木质书架。点封面打开目录，读过卡片后可点「继续学习」返回上次浏览的位置。开启专注后，书架和阅读页均显示倒计时。
@@ -18,24 +27,56 @@
 - 复习时可选考点和题量。每轮先覆盖考点，再补充试题，同题在一次复习中只出现一次。
 - 个人小窝沿用本地加密保存，记录浏览、上次位置、随堂作答和最近 30 次复习。访客和独立试读版退出或刷新后清空。
 
-**本次范围**　公开演示用原创示例检验交互，含 4 个考点、8 张卡和 9 道题。教学原图、真实试卷、个人档案和本地题库另行保管。只统计作答与跳过，未接入标答、评分、错题订正、跨章复习或进度导出。中文网页试点，未发布 Android 包。
-
 ### 立即试用
 
-下载此分支后直接用浏览器打开 [geography/preview.html](geography/preview.html)。进入「季风环流 → D08 风向小练习 → 翻面做题」，点顶部「1 / 3」跳到第 3 题，再返回第 1 题查看已选答案。
+下载分支，打开 [独立书架预览](geography/preview.html)。点击封面后可在第四章第一节切换雨季与旱季，或在第三章第二节「季风环流 → D08」的随堂练习中点题号跳题。目录底部可以跨章复习。
 
-### 构建集成版
+### 构建与验证
 
-在仓库根目录用 Python 3.10 或更高版本执行以下命令，无需安装其他依赖。
+在仓库根目录使用 Python 3.10 或更高版本，无需额外 Python 依赖。
 
 ```sh
 python geography/build.py
+python geography/tools/grade_demo.py
+python geography/tools/review.py
 ```
 
-打开 `geography/dist/index.html`，选择「访客体验 → 书架」。原插画版为 `geography/dist/xiaochun.html`，独立版为 `geography/dist/preview.html`。仅在使用默认原创示例构建时，将生成的独立版复制到 `geography/preview.html`。
+打开 `geography/dist/` 中的文件。预览与访客记录仅本次有效。
 
-### 教学资源
+| 文件 | 用途 |
+|---|---|
+| index.html | 集成版，选择「访客体验 → 书架」 |
+| xiaochun.html | 原插画对照版 |
+| preview.html | 独立书架 |
+| grading.html | 三道独立示例题，演示首次答题、解析与订正报告 |
+| review.html | 校对工作台，默认使用两张原创箭头示意图，可导入 W01_v1.png、W02_v1.png 试用 |
 
-[demo](geography/demo) 提供三份 JSON 示例。用 `python geography/build.py --content <资料目录>` 替换样例。按本节四个主考点组织，卡片有唯一的 id、point 和按阅读顺序排列的 blocks，支持 text 或 image 与 caption。题目通过 links 关联卡片，共用题目只存一次。选项为空时显示文字输入。公共材料和跨页题图须随小题提供，图片路径相对于资料目录，使用 PNG。
+浏览器测试需要 Node.js、Playwright 和 Chrome。在已有本地测试环境中执行下列命令。Chrome 不在默认位置时设置 `CHROME_PATH`，校对测试使用 `NEST_REVIEW_BROWSER`。
 
-构建会把选用的资料嵌入 HTML。含内部教学资料的文件和构建产物留在本地，默认忽略 geography/private/ 和 geography/dist/。
+```sh
+node geography/tools/test-chapters.cjs
+node geography/tools/test-grading.cjs
+node geography/tools/test-study.cjs
+node geography/tools/test-review.cjs
+```
+
+### 接入本地教材
+
+运行 `python geography/build.py --content <本地资料目录>`。此目录包含各章 chapterN.json 及相对路径图片。支持单独构建任意已整理的章。参考 [第二章示例](geography/demo/chapter2.json) 与 [第四章示例](geography/demo/chapter4.json)，第三章兼容原先的 cards、questions、extra 三份 JSON。
+
+- points 为考点字典。卡片和题目均有稳定的唯一 id 和 point，题目用 links 指向一张或多张卡。空 options 表示文字作答。
+- blocks 支持 text、image、steps、headers 与 rows、pair 或 states。状态项目含 label、text，可附 image。卡片和题目应保留来源。
+- 单选题的 gradeKey 从 0 开始，与 explanation 配套使用。缺少任一字段时仅记录作答。首次正确率按首次答对题数除以已判分题数计算，订正完成率按已改对题数除以首次答错题数计算。
+- 可使用 `python geography/tools/import_chapter.py <本地章节文件>` 校验并复制到 geography/content，更新同名文件前先备份。构建时显式指定 `--content geography/content`。
+
+### 接入本地图片任务
+
+运行 `python geography/tools/review.py --manifest <本地清单.json>`。清单是 JSON 数组，图片路径相对于清单目录，编号使用 D、R、W 加两位数字。N01 代表独立新绘。
+
+```json
+[{"id":"W01","chapter":"四","title":"水流方向","target":"chapter4/flow.png","priority":"改善","material":"核对水位与流向","prompt":"保持箭头起点、终点和方向。"}]
+```
+
+导出的校对记录不含图片。跨设备时另存返图，重新载入后按文件内容匹配版本。通过图压缩包含 manifest.json 和当前被选中且通过的图片。
+
+[专案 Skill](geography/skills) 分别说明教材整理、校对和学习模块开发。构建会将选用的资料嵌入 HTML。请将本地资料放在 geography/private 或 geography/content 内，仅用默认公开示例更新仓库中的 preview.html。

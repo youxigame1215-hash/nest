@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEST · 教学图片校对</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 "Microsoft YaHei",sans-serif;background:#f6f4ee;color:#193d38}button,input,select,textarea{font:inherit;color:inherit;max-width:100%}button,select,.field{border:1px solid #d7dcd3;border-radius:10px;background:#fffefa;padding:8px 12px;cursor:pointer}button:hover,select:hover{background:#eef4eb}button:disabled{opacity:.42;cursor:default}button.go{background:#21594d;color:white;border-color:#21594d}button.warn{color:#904729}header,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{background:#173f38;color:#fff;padding:16px 3%}header strong{font:600 20px Georgia;letter-spacing:3px;color:#f5dca3}header button{color:#234f44}header span{margin-right:auto}small,.sub{font-size:13px;color:#59736a}.base{max-width:1680px;margin:auto;padding:20px 3%;display:grid;grid-template-columns:254px minmax(0,1fr);gap:24px}aside,main{min-width:0}aside{position:sticky;top:12px;align-self:start}progress{width:100%;height:7px;accent-color:#30725e}#list{overflow:auto;max-height:calc(100dvh - 264px);margin-top:12px}#list button{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid #e5e5dd;background:transparent;border-radius:0;padding:12px 8px;overflow-wrap:anywhere}#list button[aria-current=true]{background:#dceade;border-radius:12px}#list b{font:600 14px monospace;margin-right:14px}#list small{display:block;margin-top:4px;color:#725638}h1{font:700 25px/1.4 "SimSun",serif;margin:5px 0}h3{font-size:16px;margin:4px 0 10px}.right{margin-left:auto}.pair,.bottom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}.box,figure,details{margin:0;background:#fffefa;border:1px solid #e0e0d7;border-radius:14px;min-width:0;overflow:hidden}.box,details{padding:15px}figure figcaption{padding:10px 12px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-weight:600;overflow-wrap:anywhere}figcaption small{font-weight:400;overflow-wrap:anywhere}.pane{overflow:auto;background:white;height:clamp(265px,38vh,580px);overscroll-behavior:contain;display:grid;align-items:safe center}.pane img{display:block;width:100%;max-width:none}.blank{padding:18px;text-align:center;color:#738479;font-size:14px}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.checks label{display:flex;gap:8px;padding:9px;border-radius:9px;background:#f5f4ee;font-size:14px}.checks label:has(:checked){background:#e2f0e6}input[type=checkbox]{accent-color:#256350;flex:none;width:16px;height:16px}textarea,.field{width:100%;padding:9px;border:1px solid #d9dfd6;border-radius:9px;resize:vertical;margin:6px 0;cursor:text}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.75 inherit;font-family:inherit}summary{cursor:pointer}details{margin-bottom:10px}.notice{color:#88431f;background:#f9e9cf;overflow-wrap:anywhere}#msg:not(:empty){padding:10px 3%}.filters select{flex:1;min-width:0;padding:7px;font-size:14px}.pill{font-size:13px;border-radius:30px;padding:5px 11px;background:#e2eae0;color:#315f55}#note{height:87px}.zoom{margin-top:10px}.zoom button{padding:6px 11px}.drag{outline:3px dashed #32705e;outline-offset:-4px}
+@media(max-width:940px){.base{grid-template-columns:1fr}aside{position:static}#list{max-height:155px}.bottom{grid-template-columns:1fr}header strong{font-size:17px}header button{font-size:13px}.checks{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}}@media(max-width:610px){.pair{grid-template-columns:1fr}.pane{height:245px}.base{padding:12px}.checks{grid-template-columns:1fr}h1{font-size:22px}button{font-size:14px}}
+</style></head><body>
+<header><strong>NEST</strong><span>地理　/　教学图片校对</span><button id="upload">＋ 导入重绘图</button><button id="backup">导出记录</button><button id="restore">恢复记录</button><button id="out">打包通过图</button></header>
+<input id="files" type="file" accept=".png,.jpg,.jpeg,.webp" multiple hidden><input id="records" type="file" accept=".json" hidden>
+<div id="msg" role="status" class="notice"></div><div class="base"><aside>
+<div id="count"></div><progress id="progress" max="1" value="0"></progress>
+<input class="field" id="query" type="search" placeholder="搜索编号或图名" aria-label="搜索任务">
+<div class="row filters"><select id="chapter" aria-label="章节"><option value="">全部章节</option><option>第二章</option><option>第三章</option><option>第四章</option></select><select id="filter" aria-label="校对状态"><option value="">全部状态</option><option>待收图</option><option>待校对</option><option>已通过</option><option>退回重绘</option><option>保留原图</option></select></div><div id="list"></div></aside>
+<main><div class="row"><small id="meta"></small><span class="pill" id="status"></span><button class="right" id="prev">上一张</button><button id="next">下一张</button></div><h1 id="title"></h1>
+<div class="row zoom"><button id="minus" aria-label="缩小">−</button><span id="scale">100%</span><button id="plus" aria-label="放大">＋</button><button id="reset">适应窗口</button><label><input type="checkbox" checked id="linked">联动滚动</label><select id="versions" class="right" aria-label="重绘版本"></select></div>
+<div class="pair"><figure><figcaption>原图 <small id="srcsize"></small></figcaption><div class="pane" id="left"></div></figure><figure><figcaption>重绘图 <small id="newsize"></small></figcaption><div class="pane" id="right"></div></figure></div>
+<div class="sub">可拖入多张 PNG、JPG 或 WebP，按 D01_v1、R01_v2、W01_v1、N01_v1 等文件名匹配。切换版本后分别验收。图片只在本次打开期间载入，记录保存在本机。换设备时请同时保留原文件和导出的校对记录。</div>
+<div class="bottom"><div class="box"><h3>逐项核对</h3><div id="checks" class="checks"></div></div>
+<div class="box"><h3>校对意见</h3><textarea id="note" maxlength="3000" placeholder="写明图中位置、问题和修改要求"></textarea>
+<div class="row"><button id="keep">保留原图</button><button id="reject" class="warn">退回重绘</button><button id="pass" class="go">验收通过</button><button id="undo">重查</button></div></div></div>
+<details><summary>关联题目、知识点与来源</summary><pre id="material"></pre></details>
+<details id="feedback"><summary>重绘要求与返修提示词</summary><pre id="prompt"></pre><button id="copy">复制提示词</button></details>
+<p class="sub">验收包只包含通过的图及替换清单，不会改写教材。新绘图须单独确认插入位置。优先核实底图中的遮挡、数字和图例。</p></main></div>
+<script>
+const tasks=/*MANIFEST*/[], $=id=>document.getElementById(id), loaded=new Map(),key='nest-review-v1-'+tasks.map(x=>x.id+'-'+(x.sha||'new')).join('_')
+let t=tasks[0], zoom=1,db={},results=[],active={},busy=false,local=true
+const say=s=>$('msg').textContent=s
+try{db=JSON.parse(localStorage.getItem(key)||'{}')}catch{local=false}
+const versions=x=>loaded.get(x.id)||[]
+const current=x=>versions(x).find(v=>v.hash===active[x.id])||versions(x)[0]
+const slot=x=>x.id+'-'+(current(x)?.hash||'original')
+const blank=()=>({flags:[],note:'',status:''})
+const item=x=>db[slot(x)]||blank()
+const state=x=>item(x).status||(current(x)?'待校对':'待收图')
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}if(!local)say('浏览器无法保存，请及时导出记录。')}
+function edit(data){db[slot(t)]={...item(t),...data};save()}
+function list(){
+ const visible=tasks.filter(x=>(!$('chapter').value||$('chapter').value==='第'+x.chapter+'章')&&(!$('filter').value||state(x)===$('filter').value)&&(x.id+x.title).toLowerCase().includes($('query').value.trim().toLowerCase()))
+ results=visible;$('list').replaceChildren()
+ for(const x of visible){
+ const b=document.createElement('button'),label=document.createElement('b'),sub=document.createElement('small')
+ label.textContent=x.id;sub.textContent=x.priority+'　·　'+state(x)
+ b.append(label,x.title,sub);b.setAttribute('aria-current',String(x===t));b.onclick=()=>{t=x;render()};$('list').append(b)
+ }
+ if(!visible.length)$('list').textContent='未找到匹配任务'
+ const done=tasks.filter(x=>['已通过','保留原图'].includes(state(x))).length
+ $('progress').value=done;$('count').textContent='已定稿 '+done+' / '+tasks.length+'　·　载入 '+loaded.size+' 项'
+ $('prev').disabled=visible.indexOf(t)<=0;$('next').disabled=visible.indexOf(t)>=visible.length-1
+ $('status').textContent=state(t)
+}
+const checks=['构图与地理位置','箭头、方向与边界','图例与线型','数值、单位和比例','中文标注与来源','题意和考查条件未变']
+function prompt(){ $('prompt').textContent=t.prompt+($('note').value.trim()?'\n\n本轮返修意见\n'+$('note').value.trim()+'\n请仅处理以上问题，其他已确认细节保持不变。':'') }
+function render(){
+ list();const v=current(t),a=item(t)
+ $('meta').textContent='第'+t.chapter+'章　/　'+t.id+'　·　'+t.priority
+ $('title').textContent=t.title;$('material').textContent=t.material
+ $('versions').replaceChildren(...versions(t).map((v,i)=>new Option(v.name+' · '+v.hash.slice(0,5),v.hash)))
+ $('versions').hidden=!v;if(v)$('versions').value=v.hash
+ $('left').innerHTML=t.ref?'<img alt="原图">':'<div class="blank">独立新绘，请展开下方材料逐项核实。</div>'
+ $('right').innerHTML=v?'<img alt="重绘图">':'<div class="blank">拖入重绘图，或点顶部「导入重绘图」</div>'
+ $('srcsize').textContent='';$('newsize').textContent=''
+ if(t.ref){const im=$('left').firstChild;im.onload=()=>{if(im.isConnected)$('srcsize').textContent=im.naturalWidth+' × '+im.naturalHeight};im.src=t.ref}
+ if(v){$('right').firstChild.src=v.url;$('newsize').textContent=v.w+' × '+v.h}
+ $('note').value=a.note;prompt()
+ $('checks').replaceChildren()
+ checks.forEach((txt,i)=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=a.flags.includes(i);c.disabled=!v
+ c.onchange=()=>{edit({flags:[...$('checks').querySelectorAll('input')].flatMap((el,j)=>el.checked?[j]:[]),status:''});list()};l.append(c,txt);$('checks').append(l)})
+ $('pass').disabled=$('reject').disabled=!v;$('keep').disabled=!t.ref
+ scale(1)
+}
+function scale(n){zoom=Math.max(1,Math.min(6,n));$('scale').textContent=zoom*100+'%';document.querySelectorAll('.pane img').forEach(im=>{im.style.width=zoom*100+'%';im.style.maxHeight=zoom===1?'100%':'none';im.style.objectFit='contain'})}
+$('plus').onclick=()=>scale(zoom+.5);$('minus').onclick=()=>scale(zoom-.5);$('reset').onclick=()=>scale(1)
+for(const [a,b] of [['left','right'],['right','left']]){
+ const x=$(a),y=$(b)
+ x.onscroll=()=>{if(!$('linked').checked||x.sync)return
+ y.sync=true
+ for(const [axis,len] of [['Left','Width'],['Top','Height']]){
+ const d=x['scroll'+len]-x['client'+len];if(d>0)y['scroll'+axis]=x['scroll'+axis]/d*(y['scroll'+len]-y['client'+len])}
+ requestAnimationFrame(()=>y.sync=false)}
+}
+$('note').oninput=()=>{edit({note:$('note').value,status:''});prompt();list()}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').textContent);say('已复制本图提示词。')}catch{getSelection().selectAllChildren($('prompt'));say('文字已选中，请手动复制。')}}
+for(const [id,status] of [['pass','已通过'],['reject','退回重绘'],['keep','保留原图'],['undo','']]){
+ $(id).onclick=()=>{
+ if(id==='pass'&&(!current(t)||item(t).flags.length!==checks.length))return say('请完成六项核对再通过。')
+ if(id==='reject'&&!item(t).note.trim())return say('请填写返修意见。')
+ say('');edit({status});list()
+ if(id==='reject')$('feedback').open=true
+ }}
+$('versions').onchange=e=>{active[t.id]=e.target.value;render()}
+for(const id of ['filter','chapter','query'])$(id).oninput=()=>{list();if(results.length&&!results.includes(t)){t=results[0];render()}}
+for(const [id,delta] of [['prev',-1],['next',1]])$(id).onclick=()=>{t=results[results.indexOf(t)+delta]||t;render();$('list').querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})}
+
+async function importFiles(files){
+ if(busy)return
+ busy=true
+ let first=null,n=0,skip=[]
+ for(const file of [...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){
+ const code=file.name.match(/^([DRNW]\d{2})(?:[_. -].*)?$/i)?.[1]?.toUpperCase()
+ const x=tasks.find(u=>u.id===code)
+ try{
+ if(!x||file.size>32*1024*1024)throw Error()
+ const bytes=await file.arrayBuffer(),signature=Array.from(new Uint8Array(bytes,0,12))
+ const mime=signature.slice(0,8).join()==='137,80,78,71,13,10,26,10'?'png':signature.slice(0,3).join()==='255,216,255'?'jpg':signature.slice(8).join()==='87,69,66,80'&&signature.slice(0,4).join()==='82,73,70,70'?'webp':null
+ if(!mime)throw Error()
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('')
+ if(versions(x).some(i=>i.hash===hash))continue
+ const url=URL.createObjectURL(new Blob([bytes],{type:'image/'+(mime==='jpg'?'jpeg':mime)}))
+ const im=new Image();im.src=url;try{await im.decode()}catch(err){URL.revokeObjectURL(url);throw err}
+ loaded.set(code,[{hash,name:file.name,url,file,mime,w:im.naturalWidth,h:im.naturalHeight},...versions(x)])
+ first??=x;n++;active[code]=hash
+ }catch{skip.push(file.name)}
+ }
+ busy=false
+ if(first){t=first;for(const id of ['filter','chapter','query'])$(id).value='';render()}
+ say('新增 '+n+' 个版本。'+(skip.length?'未载入（核对文件名、格式或 32 MB 限制）　'+skip.join('、'):'相同内容自动去重。'))
+}
+$('upload').onclick=()=>$('files').click()
+$('files').onchange=e=>{importFiles([...e.target.files]);e.target.value=''}
+window.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
+window.ondragleave=()=>document.body.classList.remove('drag')
+window.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');importFiles(e.dataTransfer.files)}
+function download(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+$('backup').onclick=()=>download('NEST-校对记录.json',new Blob([JSON.stringify({format:'NEST.review.1',db})]))
+$('restore').onclick=()=>$('records').click()
+$('records').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return
+ try{
+ const data=JSON.parse(await file.text())
+ if(data.format!=='NEST.review.1'||!data.db||Array.isArray(data.db)||typeof data.db!=='object')throw Error()
+ const added={}
+ for(const [id,v] of Object.entries(data.db)){
+ if(!/^[DRNW]\d{2}-(?:original|[0-9a-f]{64})$/.test(id)||!tasks.some(x=>x.id===id.slice(0,3))||!Array.isArray(v.flags)||!v.flags.every(j=>Number.isInteger(j)&&j>=0&&j<6)||typeof v.note!=='string'||!['','已通过','保留原图','退回重绘'].includes(v.status)||(v.status==='已通过'&&(id.endsWith('original')||new Set(v.flags).size!==6)))throw Error()
+ added[id]=v
+ }
+ db={...added,...db};save();render();say('记录已合并，本机已有的决定优先。请载入相同的重绘图匹配记录。')
+ }catch{say('无法读取这份校对记录，原记录未改变。')}
+}
+// ZIP store, UTF-8 filenames, no dependencies.
+async function zip(files){
+ const data=[],dir=[],enc=new TextEncoder()
+ let offset=0,total=0
+ for(const [name,file] of files){
+ const n=enc.encode(name),b=new Uint8Array(await file.arrayBuffer())
+ let crc=-1;for(const v of b){crc^=v;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const a=new Uint8Array(30),h=new DataView(a.buffer)
+ h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,2048,true);h.setUint16(12,33,true);h.setUint32(14,~crc,true);h.setUint32(18,b.length,true);h.setUint32(22,b.length,true);h.setUint16(26,n.length,true)
+ const d=new Uint8Array(46),v=new DataView(d.buffer)
+ v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);d.set(a.slice(4),6);v.setUint32(42,offset,true)
+ data.push(a,n,b);dir.push(d,n);offset+=30+n.length+b.length;total+=46+n.length
+ }
+ const end=new Uint8Array(22),h=new DataView(end.buffer);h.setUint32(0,0x06054b50,true);h.setUint16(8,files.length,true);h.setUint16(10,files.length,true);h.setUint32(12,total,true);h.setUint32(16,offset,true)
+ return new Blob([...data,...dir,end],{type:'application/zip'})
+}
+$('out').onclick=async()=>{
+ const entries=[],files=[]
+ for(const x of tasks){
+ const v=current(x)
+ if(!v||state(x)!=='已通过')continue
+ const path=x.id+'.'+v.mime
+ files.push([path,v.file])
+ entries.push({id:x.id,title:x.title,path,target:x.target,originalHash:x.sha,replacementHash:v.hash,sourceName:v.name,note:item(x).note})
+ }
+ if(!entries.length)return say('请先载入并验收至少一张图。')
+ files.push(['manifest.json',new Blob([JSON.stringify(entries,null,2)])])
+ download('NEST-待替换-'+entries.length+'张.zip',await zip(files));say('已导出当前选中且验收通过的 '+entries.length+' 张图。教材原图保持不变。')
+}
+$('progress').max=tasks.length;render();if(!local)say('本机存储不可用，请使用导出记录。')
+</script></body></html>

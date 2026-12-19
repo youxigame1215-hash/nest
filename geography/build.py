@@ -14,29 +14,61 @@ if not content.is_dir(): parser.error('Content directory not found')
 out.mkdir(parents=True,exist_ok=True)
 def read(file):return (base/file).read_text(encoding='utf-8-sig')
 def data(name):return json.loads((content/(name+'.json')).read_text(encoding='utf-8-sig'))
-cards=sorted(data('cards'),key=lambda c:(c['point'],c['id']))
-questions=data('extra')+data('questions')
-points={'03-02-01':'三圈环流及气压带风带','03-02-02':'气压带和风带的季节移动','03-02-03':'海陆分布与气压中心','03-02-04':'季风环流'}
+files=sorted(content.glob('chapter[1-5].json'))
+chapters={f.stem[-1]:data(f.stem) for f in files}
+# Keep the original chapter-three preview format working.
+if '3' not in chapters and (content/'cards.json').exists():
+ old_cards=sorted(data('cards'),key=lambda c:(c['point'],c['id']))
+ for card in old_cards:card.setdefault('teacher',card['ask'])
+ chapters['3']=dict(cards=old_cards,questions=data('extra')+data('questions'),
+                   points={'03-02-01':'三圈环流及气压带风带','03-02-02':'气压带和风带的季节移动','03-02-03':'海陆分布与气压中心','03-02-04':'季风环流'})
+if not chapters:parser.error('No chapter files found')
+chapters=dict(sorted(chapters.items()))
+cards,questions,points=[],[],{}
+for num,chapter in chapters.items():
+ assert chapter['cards'] and all(k.startswith('0'+num+'-') for k in chapter['points'])
+ cards.extend(chapter['cards'])
+ questions.extend(chapter['questions'])
+ points.update(chapter['points'])
 assert len({q['id'] for q in questions})==len(questions)
 codes={c['id']:c['point'] for c in cards}
 assert len(codes)==len(cards) and set(codes.values())==set(points)
+assert set(points)==set(codes.values())
+assert all(a['point'] in points and a['links'] for a in questions)
+assert all(a['teacher'] or a['pages'] for a in cards)
 assets={}
 def bind(s):
- if not (content/s).resolve().is_relative_to(content) or Path(s).suffix.lower()!='.png':
-  raise ValueError('Expected a PNG inside the content folder')
- if s not in assets:assets[s]='data:image/png;base64,'+base64.b64encode((content/s).read_bytes()).decode()
+ f=(content/s).resolve()
+ if not f.is_relative_to(content) or f.suffix not in ('.jpg','.png','.jpeg','.webp'):
+  raise ValueError('Expected a local chapter image')
+ mime='jpeg' if f.suffix in ('.jpg','.jpeg') else f.suffix[1:]
+ if s not in assets:assets[s]='data:image/'+mime+';base64,'+base64.b64encode(f.read_bytes()).decode()
  return s
 for c in cards:
- assert c['source'] and c['blocks'] and any(c['id'] in q['links'] for q in questions)
+ assert c['source'] and c['blocks'] and c['point'] in points and c['ask']
  for b in c['blocks']:
+  assert any(b.get(k) for k in ('image','text','steps','headers','pair','states')),c['id']
+  if 'states' in b:
+   assert len(b['states'])>=2 and all(x['label'] and x['text'] for x in b['states'])
+   for x in b['states']:
+    if x.get('image'):bind(x['image'])
   if 'image' in b: bind(b['image'])
+  if 'pair' in b:
+   for entry in b['pair']:bind(entry['image'])
+  if 'headers' in b:assert b['rows'] and all(len(row)==len(b['headers']) for row in b['rows'])
+  if 'steps' in b:assert isinstance(b['steps'],list) and all(isinstance(v,str) for v in b['steps'])
 for q in questions:
- assert q['source'] and q['prompt'] and all(codes[i]==q['point'] for i in q['links'])
+ assert q['source'] and q['prompt'] and q['point'] in points and q['links'] and all(i in codes for i in q['links'])
  for image in q['images']:bind(image)
  q.setdefault('fit','配套练习')
 def js(obj):return json.dumps(obj,ensure_ascii=False).replace('</','<\\/')
-pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1',section='第三章第二节',
-             topic='气压带和风带',chapter='第三章　大气的运动 · 试读',lesson='第二节　气压带和风带',
+topics=['地球的运动','地表形态的塑造','大气的运动','水的运动','自然环境的整体性与差异性']
+sectionNames=[['地球的自转和公转','地球运动的地理意义'],['塑造地表形态的力量','构造地貌的形成','河流地貌的发育'],['常见天气系统','气压带和风带','气压带和风带对气候的影响'],['陆地水体及其相互关系','洋流','海—气相互作用'],['自然环境的整体性','自然环境的地域差异性']]
+sections=[(f'{i:02}-{j:02}','第'+'一二三'[j-1]+'节',name) for i,ns in enumerate(sectionNames,1) for j,name in enumerate(ns,1)]
+assert all(k[:5] in {s[0] for s in sections} for k in points)
+numbers='、'.join('一二三四五'[int(k)-1] for k in chapters)
+pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1',section='第'+numbers+'章 · '+str(len({k[:5] for k in points}))+' 节',
+             topic=topics[int(next(iter(chapters)))-1] if len(chapters)==1 else '自然地理基础',sections=sections,chapterTitles=topics,
              source='NEST 原创交互示例' if content==(base/'demo').resolve() else '资料来源见各张卡片',
              cards=cards,questions=questions,points=points,cover=read('cover.svg')))
 wood='data:image/webp;base64,'+base64.b64encode((base/'shelf.webp').read_bytes()).decode('ascii')
@@ -46,7 +78,7 @@ const books=['''+pack+'''], studyStyle='''+js(style)+''';
 {
  const assets='''+js(assets)+'''
  for(const book of books){
-  for(const c of book.cards)for(const b of c.blocks)if(b.image)b.image=assets[b.image]
+  for(const c of book.cards)for(const b of c.blocks){if(b.image)b.image=assets[b.image];for(const item of b.pair||b.states||[])if(item.image)item.image=assets[item.image]}
   for(const q of book.questions)q.images=q.images.map(i=>assets[i])
  }
 }

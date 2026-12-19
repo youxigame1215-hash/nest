@@ -1,3 +1,8 @@
 /dist/
 /private/
 __pycache__/
+/content/
+/试用/
+/体验截图/
+*.zip
+*.local.json
