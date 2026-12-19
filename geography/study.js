@@ -1,11 +1,12 @@
-function mountStudy(host,api,pack,css){
- const {cards,questions,points}=pack,root=host.shadowRoot||host.attachShadow({mode:'open'})
+function mountStudy(host,api,books,css){
+ let pack,cards,questions,points,state,selected,current=0
+ bindBook(Math.max(0,books.findIndex(book=>book.key===api.lastBook?.())))
+ const root=host.shadowRoot||host.attachShadow({mode:'open'})
  root.innerHTML='<style>'+css+'</style><div class="shell"><header></header><main></main><footer></footer></div>'
  const $=s=>root.querySelector(s),main=$('main'),foot=$('footer')
- const state=api.read()||{seen:[],draft:{},reports:[],last:null}
- const save=()=>api.write(state), byId=id=>questions.find(q=>q.id===id)
+ const save=()=>api.write(pack.key,state), byId=id=>questions.find(q=>q.id===id)
  let page='shelf',idx=0,side=0,qi=0,review=false,run=null,report,scroll=0,returnPage='toc'
- let selected=new Set(Object.keys(points)),size=5,random=true
+ let size=5,random=true
  const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const btn=(act,label,cls='chip',off=false)=>'<button type="button" data-c="'+act+'" class="'+cls+'" '+(off?'disabled':'')+'>'+label+'</button>'
  const tag=s=>'<div class="tag">'+s+'</div>',meter=(n,d)=>'<div class="meter"><i style="width:'+100*n/d+'%"></i></div>'
@@ -13,30 +14,89 @@ function mountStudy(host,api,pack,css){
  const status=c=>linked(c).every(q=>answered(state.draft[q.id]))?'已作答':state.seen.includes(c.id)?'已浏览':''
  const image=(url,caption)=>'<button class="image" data-c="zoom"><img src="'+url+'" alt="'+esc(caption)+'"><small>'+esc(caption)+'　⊕ 放大</small></button>'
  function draw(title,html,bottom='',back='back'){
- page==='shelf'?main.className='desk':main.className=''
+ main.className=page==='shelf'?'desk':''
+ $('.shell').classList.toggle('library',page==='shelf')
+ api.reading?.(page!=='shelf')
  $('header').innerHTML=(back?btn(back,'‹','circle'):'')+'<b>'+title+'</b><span id="clock"></span>'+(['card','practice'].includes(page)?btn('toc','目录'):'')
  if(back)$('header button').setAttribute('aria-label','返回')
  main.innerHTML=html;main.scrollTop=0;foot.innerHTML=bottom;foot.style.display=bottom?'flex':'none';clock()
  }
  function clock(){if($('#clock'))$('#clock').textContent=api.clock()}
  let interval=setInterval(clock,500)
- function close(){clearInterval(interval);root.replaceChildren();api.close()}
+ function close(){api.close?.()}
+ function bindBook(i){
+  current=i
+  pack=books[i]
+  ;({cards,questions,points}=pack)
+  state=api.read(pack.key)||{seen:[],draft:{},reports:[],last:null}
+  selected=new Set(Object.keys(points))
+ }
+ function refresh(){
+  if(page!=='shelf')return
+  const en=api.english?.()
+  $('header b').textContent=en?'Bookshelf':'我的书架'
+  const row=$('.agendaRow')
+  if(row){
+   const left=api.pending()
+   $('.agendaRow strong').textContent=en?'Today’s plans':'今日日程'
+   $('.agendaRow span').textContent=left?(en?left+' pending':left+' 项待办'):
+    api.total()?(en?'All done':'已全部完成'):(en?'Add a task':'添加日程')
+  }
+ }
  function shelf(){
- page='shelf'
- draw('我的书架','<h1>小窝书架</h1><p>选一本书，慢慢读。</p><div class="shelf">'+
- '<svg class="plant" viewBox="0 0 100 160"><path fill="#658273" d="M59 123Q2 88 12 55Q57 59 59 123M55 107Q19 31 51 9Q78 43 55 107M56 105Q64 43 96 42Q102 82 56 105"/><path fill="#b96950" d="M23 106H91L83 154Q55 165 32 154Z"/><path fill="#db936e" d="M20 102H93V117H20Z"/></svg>'+
- '<button class="cover" data-c="toc" aria-label="自然地理基础，打开目录">'+pack.cover+'</button>'+
- '<svg class="books" viewBox="0 0 90 90"><path fill="#c38652" d="M36 67H53L59 85H73V90H17V85H31Z"/><circle cx="45" cy="38" r="34" fill="#a2c3bc" stroke="#925e3e" stroke-width="4"/><path fill="#527d64" d="M13 30L26 14L35 21L53 15L69 24L68 30L57 38L42 35L34 44L23 37ZM34 45L52 41L59 53L49 68L39 57Z"/><path stroke="#ffe2ad" fill="none" d="M13 26L76 51M43 5Q2 33 35 69M53 7Q79 38 37 70"/></svg><div class="rail"></div></div>'+
- '<div class="panel"><div class="tag">选择性必修 1　·　第三章第二节</div><h2>气压带和风带</h2><small>4 个主考点　·　8 张卡片　·　'+questions.length+' 道练习</small>'+meter(state.seen.length,cards.length)+'<small>已浏览 '+state.seen.length+' / '+cards.length+' 张　·　'+api.label+'</small></div>',
- btn('toc','打开教材','primary grow')+(state.last?btn('resume','继续学习','secondary'):''),api.closeable?'leave':'')
+  page='shelf'
+  const openBook='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>'
+  const agenda=api.agenda?btn('agenda','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18m-12 5 2 2 4-4"/></svg><strong></strong><span></span><i></i>','agendaRow'):''
+  const covers=books.map((book,i)=>'<button class="cover" data-c="book:'+i+'" aria-label="'+esc(book.title)+'，打开目录">'+book.cover+'</button>').join('')
+  const chooser=books.length>1?'<div class="chooser"><button aria-label="上一本">‹</button><span aria-live="polite"></span><button aria-label="下一本">›</button></div>':''
+  draw('我的书架','<div class="stage"><div class="rack">'+covers+'</div>'+chooser+'</div>'+
+   '<div class="shelfBody"><div class="bookInfo"></div>'+agenda+'</div>','',api.close?'leave':'')
+  if(api.settings)$('header').insertAdjacentHTML('beforeend',btn('settings','<svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>','circle settings'))
+  $('.settings')?.setAttribute('aria-label',api.english?.()?'Settings':'设置')
+  const rack=$('.rack')
+  function describe(){
+   if(books.length>1){
+    $('.chooser span').textContent=(current+1)+' / '+books.length
+    $('.chooser button:first-child').disabled=current===0
+    $('.chooser button:last-child').disabled=current===books.length-1
+    Array.from(rack.children).forEach((el,i)=>el.setAttribute('aria-current',String(i===current)))
+    api.remember?.(pack.key)
+   }
+   const last=cards.find(c=>c.id===state.last)
+   $('.bookInfo').innerHTML='<div class="tag">'+esc(pack.volume)+'　·　'+esc(pack.section)+'</div>'+
+    '<h2>'+esc(pack.topic)+'</h2><div class="stats"><span>'+Object.keys(points).length+' 个主考点　·　'+questions.length+' 道练习</span><span>已浏览 '+state.seen.length+' / '+cards.length+' 张</span></div>'+
+    meter(state.seen.length,cards.length)+'<div class="actions">'+(last?btn('toc','目录','secondary')+btn('resume','继续学习 · 第 '+(cards.indexOf(last)+1)+' 张','primary grow'):btn('toc',openBook+'打开教材','primary grow'))+'</div>'+
+    '<small class="record">'+api.label+'</small>'
+  }
+  describe();refresh()
+  if(books.length>1){
+   const items=Array.from(rack.children)
+   const center=()=>rack.scrollLeft+rack.clientWidth/2
+   const distance=b=>Math.abs(b.offsetLeft+b.offsetWidth/2-center())
+   function select(i){
+    if(i!==current){bindBook(i);describe()}
+    rack.scrollLeft=items[i].offsetLeft+(items[i].offsetWidth-rack.clientWidth)/2
+   }
+   select(current)
+   $('.chooser button:first-child').onclick=()=>select(current-1)
+   $('.chooser button:last-child').onclick=()=>select(current+1)
+   rack.onscroll=()=>{
+    if(page!=='shelf'||!rack.isConnected||rack.scrollWidth<=rack.clientWidth)return
+    // At either end two covers can be equally close to the center.
+    const end=rack.scrollWidth-rack.clientWidth
+    const i=rack.scrollLeft<=1?0:rack.scrollLeft>=end-1?items.length-1:
+     items.indexOf(items.reduce((a,b)=>distance(a)<=distance(b)?a:b))
+    if(i!==current){bindBook(i);describe()}
+   }
+  }
  }
  function toc(){
  page='toc'
- draw('自然地理基础','<div class="panel hero">'+tag('第三章　大气的运动 · 试读')+'<h2>第二节　气压带和风带</h2><small>已浏览 '+state.seen.length+' / 8 张 · 本节练习暂不判分</small>'+
+ draw(esc(pack.title),'<div class="panel hero">'+tag(esc(pack.chapter))+'<h2>'+esc(pack.lesson)+'</h2><small>已浏览 '+state.seen.length+' / '+cards.length+' 张 · 本节练习暂不判分</small>'+
  (state.reports.length?btn('report:0','最近复习　'+state.reports[0].date+' · 作答 '+state.reports[0].done+' / '+state.reports[0].ids.length+' ›','chip wide'):'')+'</div>'+
  Object.entries(points).map(([id,p])=>'<details open class="block"><summary>'+p+'</summary>'+cards.map((c,i)=>c.point===id?btn('card:'+i,'<span class="mark">'+c.id+'</span><span class="grow '+(status(c)==='已浏览'?'seen':'')+'">'+esc(c.title)+'</span><small>'+status(c)+'</small>›','link'):'').join('')+'</details>').join('')+
  (state.reports.length>1?'<details class="block"><summary>以往复习记录</summary>'+state.reports.map((r,i)=>btn('report:'+i,r.date+' · 作答 '+r.done+' / '+r.ids.length+' ›','link')).join('')+'</details>':'')+
- '<small>人教版 · 2020 年 6 月第 1 版 · 教材第 48 页起<br>试读仅开放这一节。提交与订正功能待标答补齐后开放。</small>',
+ '<small>'+esc(pack.source)+'<br>试读仅开放这一节。提交与订正功能待标答补齐后开放。</small>',
  btn('shelf','书架','chip')+(state.last?btn('resume','继续学习','secondary'):'')+btn('setup','复习检测','primary grow'))
  }
  function card(i,keep=false){
@@ -53,7 +113,7 @@ function mountStudy(host,api,pack,css){
  function setup(){
  page='setup'
  const pool=questions.filter(q=>selected.has(q.point))
- draw('复习检测','<h2>今天练哪些考点？</h2><p class="muted">第三章第二节 · 先选考点，再从每个考点抽题。同一轮不重复出题。</p><div class="panel">'+Object.entries(points).map(([id,p])=>'<label><input type="checkbox" data-point="'+id+'" '+(selected.has(id)?'checked':'')+'>'+p+'<small class="right">'+questions.filter(q=>q.point===id).length+' 题</small></label>').join('')+'</div><div class="panel"><h3>本轮题量</h3><div class="counts">'+[3,5,99].map(n=>btn('size:'+n,n===99?'全部':n+' 题',n===size?'primary':'chip')).join('')+'</div><label><input type="checkbox" id="random" '+(random?'checked':'')+'>随机抽取</label><small>关闭后按考点轮流选题。错题优先将在支持判分后开放。</small></div>',btn('start','开始复习 · '+Math.min(size,pool.length)+' 题','primary grow',!pool.length))
+ draw('复习检测','<h2>今天练哪些考点？</h2><p class="muted">'+esc(pack.section)+' · 先选考点，再从每个考点抽题。同一轮不重复出题。</p><div class="panel">'+Object.entries(points).map(([id,p])=>'<label><input type="checkbox" data-point="'+id+'" '+(selected.has(id)?'checked':'')+'>'+p+'<small class="right">'+questions.filter(q=>q.point===id).length+' 题</small></label>').join('')+'</div><div class="panel"><h3>本轮题量</h3><div class="counts">'+[3,5,99].map(n=>btn('size:'+n,n===99?'全部':n+' 题',n===size?'primary':'chip')).join('')+'</div><label><input type="checkbox" id="random" '+(random?'checked':'')+'>随机抽取</label><small>关闭后按考点轮流选题。错题优先将在支持判分后开放。</small></div>',btn('start','开始复习 · '+Math.min(size,pool.length)+' 题','primary grow',!pool.length))
  }
  function shuffle(list){if(random)for(let i=list.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
  function start(){
@@ -117,7 +177,7 @@ function mountStudy(host,api,pack,css){
  function back(){
  if($('#numbers'))return hideNumbers(true)
  if($('.zoom')){$('.zoom').remove();return}
- if(page==='shelf'){if(api.closeable)close();return}
+ if(page==='shelf'){close();return}
  if(page==='toc')return shelf()
  if(page==='practice')return card(idx,true)
  if(page==='review'){
@@ -136,6 +196,9 @@ function mountStudy(host,api,pack,css){
  case 'jump':
   if(qi===+v)return hideNumbers(true)
   qi=+v;practice();$('#questionCount').focus({preventScroll:true});break
+ case 'book':bindBook(+v);api.remember?.(pack.key);toc();break
+ case 'settings':api.settings();break
+ case 'agenda':api.agenda();break
  case 'leave':close();break
  case 'back':back();break
  case 'toc':toc();break
@@ -165,5 +228,5 @@ function mountStudy(host,api,pack,css){
  shell.ontouchstart=e=>{startXY=page==='card'&&!$('.zoom')&&e.touches.length===1?e.touches[0]:null}
  shell.ontouchend=e=>{if(!startXY||e.touches.length)return;let dx=e.changedTouches[0].clientX-startXY.clientX,dy=e.changedTouches[0].clientY-startXY.clientY;startXY=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const j=idx+(dx<0?1:-1);if(cards[j])card(j)}}
  shelf()
- return {back,dispose(){clearInterval(interval);root.replaceChildren()}}
+ return {back,refresh,dispose(){clearInterval(interval);root.replaceChildren()}}
 }
