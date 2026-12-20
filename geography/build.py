@@ -1,6 +1,7 @@
 """Run python build.py from any directory. Uses the local, unmodified NEST checkout."""
 import argparse,json,base64,shutil
 from pathlib import Path
+from tools.redraws import selected_images
 base=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser(description='Build the offline geography preview and integrated NEST page')
 parser.add_argument('--content',type=Path,default=base/'demo')
@@ -37,8 +38,10 @@ assert set(points)==set(codes.values())
 assert all(a['point'] in points and a['links'] for a in questions)
 assert all(a['teacher'] or a['pages'] for a in cards)
 assets={}
+selected=selected_images(content,cards,questions)
+if selected:print('Local figure selections:',len(selected))
 def bind(s):
- f=(content/s).resolve()
+ f=selected.get(s) or (content/s).resolve()
  if not f.is_relative_to(content) or f.suffix not in ('.jpg','.png','.jpeg','.webp'):
   raise ValueError('Expected a local chapter image')
  mime='jpeg' if f.suffix in ('.jpg','.jpeg') else f.suffix[1:]
