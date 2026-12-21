@@ -111,4 +111,15 @@ node geography/tools/test-review.cjs
 
 导出的校对记录不含图片。跨设备时另存返图，重新载入后按文件内容匹配版本。通过图压缩包含 manifest.json 和当前被选中且通过的图片。
 
-[专案 Skill](geography/skills) 分别说明教材整理、校对和学习模块开发。构建会将选用的资料嵌入 HTML。请将本地资料放在 geography/private 或 geography/content 内，仅用默认公开示例更新仓库中的 preview.html。
+### NEST 开发工具 · 编码 Skill
+
+| 分类 | Skill | 功能 |
+| --- | --- | --- |
+| 地理教学配图 | [nest-geography-redraw](geography/skills/nest-geography-redraw/SKILL.md) | 按原题提取判读条件，编写 Gemini 逐图提示词，对照原图及历次返稿，形成局部返修单。 |
+| 配图接入 | [nest-geography-visual](geography/skills/nest-geography-visual/SKILL.md) | 使用 NEST 图片校对工作台，核对版本、替换清单和图件引用。 |
+| 教材整理 | [nest-geography-content](geography/skills/nest-geography-content/SKILL.md) | 核对来源，整理知识卡和配套练习。 |
+| 应用开发 | [nest-study-development](geography/skills/nest-study-development/SKILL.md) | 开发与验证书架、学习及复习功能。 |
+
+将所需的完整 Skill 文件夹放入 Codex 的个人技能目录。可直接说「使用 `$nest-geography-redraw`，按原卷核对这批返图，给 Gemini 一份逐图修改意见」。[本地对照工具](geography/skills/nest-geography-redraw/references/compare.md) 可按编号并排展示原图、上一稿和本次稿，需 Python 3 和 Pillow。提示词与审图规则可单独使用。
+
+构建会将选用的资料嵌入 HTML。请将本地资料放在 geography/private 或 geography/content 内，仅用默认公开示例更新仓库中的 preview.html。

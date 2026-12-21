@@ -1,0 +1,4 @@
+interface:
+  display_name: "NEST 编码 Skill · 地理题图重绘与验收"
+  short_description: "为 Gemini 编写逐图重绘提示词，核对地理判读条件，生成返修单与交接包"
+  default_prompt: "使用 $nest-geography-redraw 处理这批地理题图，按附件准备 Gemini 重绘提示词或对照原图逐张验收返稿。"
