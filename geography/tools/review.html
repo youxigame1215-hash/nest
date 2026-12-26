@@ -8,11 +8,11 @@
 <div id="msg" role="status" class="notice"></div><div class="base"><aside>
 <div id="count"></div><progress id="progress" max="1" value="0"></progress>
 <input class="field" id="query" type="search" placeholder="搜索编号或图名" aria-label="搜索任务">
-<div class="row filters"><select id="chapter" aria-label="章节"><option value="">全部章节</option><option>第二章</option><option>第三章</option><option>第四章</option></select><select id="filter" aria-label="校对状态"><option value="">全部状态</option><option>待收图</option><option>待校对</option><option>已通过</option><option>退回重绘</option><option>保留原图</option></select></div><div id="list"></div></aside>
+<div class="row filters"><select id="chapter" aria-label="章节"><option value="">全部章节</option><option>第一章</option><option>第二章</option><option>第三章</option><option>第四章</option><option>第五章</option></select><select id="filter" aria-label="校对状态"><option value="">全部状态</option><option>待收图</option><option>待校对</option><option>已通过</option><option>退回重绘</option><option>保留原图</option></select></div><div id="list"></div></aside>
 <main><div class="row"><small id="meta"></small><span class="pill" id="status"></span><button class="right" id="prev">上一张</button><button id="next">下一张</button></div><h1 id="title"></h1>
 <div class="row zoom"><button id="minus" aria-label="缩小">−</button><span id="scale">100%</span><button id="plus" aria-label="放大">＋</button><button id="reset">适应窗口</button><label><input type="checkbox" checked id="linked">联动滚动</label><select id="versions" class="right" aria-label="重绘版本"></select></div>
 <div class="pair"><figure><figcaption>原图 <small id="srcsize"></small></figcaption><div class="pane" id="left"></div></figure><figure><figcaption>重绘图 <small id="newsize"></small></figcaption><div class="pane" id="right"></div></figure></div>
-<div class="sub">可拖入多张 PNG、JPG 或 WebP，按 D01_v1、R01_v2、W01_v1、N01_v1 等文件名匹配。切换版本后分别验收。图片只在本次打开期间载入，记录保存在本机。换设备时请同时保留原文件和导出的校对记录。</div>
+<div class="sub">可拖入多张 PNG、JPG 或 WebP，按 D01_v1、R01_v2、W01_v1、N01_v1、G10_v2 等文件名匹配。切换版本后分别验收。图片只在本次打开期间载入，记录保存在本机。换设备时请同时保留原文件和导出的校对记录。</div>
 <div class="bottom"><div class="box"><h3>逐项核对</h3><div id="checks" class="checks"></div></div>
 <div class="box"><h3>校对意见</h3><textarea id="note" maxlength="3000" placeholder="写明图中位置、问题和修改要求"></textarea>
 <div class="row"><button id="keep">保留原图</button><button id="reject" class="warn">退回重绘</button><button id="pass" class="go">验收通过</button><button id="undo">重查</button></div></div></div>
@@ -94,7 +94,7 @@ async function importFiles(files){
  busy=true
  let first=null,n=0,skip=[]
  for(const file of [...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))){
- const code=file.name.match(/^([DRNW]\d{2})(?:[_. -].*)?$/i)?.[1]?.toUpperCase()
+ const code=file.name.match(/^([DRNWG]\d{2})(?:[_. -].*)?$/i)?.[1]?.toUpperCase()
  const x=tasks.find(u=>u.id===code)
  try{
  if(!x||file.size>32*1024*1024)throw Error()
@@ -128,7 +128,7 @@ $('records').onchange=async e=>{
  if(data.format!=='NEST.review.1'||!data.db||Array.isArray(data.db)||typeof data.db!=='object')throw Error()
  const added={}
  for(const [id,v] of Object.entries(data.db)){
- if(!/^[DRNW]\d{2}-(?:original|[0-9a-f]{64})$/.test(id)||!tasks.some(x=>x.id===id.slice(0,3))||!Array.isArray(v.flags)||!v.flags.every(j=>Number.isInteger(j)&&j>=0&&j<6)||typeof v.note!=='string'||!['','已通过','保留原图','退回重绘'].includes(v.status)||(v.status==='已通过'&&(id.endsWith('original')||new Set(v.flags).size!==6)))throw Error()
+ if(!/^[DRNWG]\d{2}-(?:original|[0-9a-f]{64})$/.test(id)||!tasks.some(x=>x.id===id.slice(0,3))||!Array.isArray(v.flags)||!v.flags.every(j=>Number.isInteger(j)&&j>=0&&j<6)||typeof v.note!=='string'||!['','已通过','保留原图','退回重绘'].includes(v.status)||(v.status==='已通过'&&(id.endsWith('original')||new Set(v.flags).size!==6)))throw Error()
  added[id]=v
  }
  db={...added,...db};save();render();say('记录已合并，本机已有的决定优先。请载入相同的重绘图匹配记录。')

@@ -1,6 +1,14 @@
 # NEST · 小春的阁楼
 
-地理学习试点已将「书架」放在底栏第二项。下载此分支后可直接打开 [独立书架预览](geography/preview.html)。体验主页、日程和专注计时请按下文构建集成版。根目录的 `index.html` 仍是原版应用。
+下载 [NEST 离线应用](geography/NEST.html) 后用浏览器打开，选择「访客体验 → 书架」。也可直接打开 [独立书架预览](geography/preview.html)。根目录保留原版应用。
+
+## 2026-12-26 · 五章书架与题图修订
+
+- 集成版包含主页、专注学习、日程、书架和复习报告。公开包提供五章共 12 张原创示例卡与 13 道练习。第五章的随堂练习可点「放大观测记录」，收起后继续原题。
+- 个人教材版共 5 章、13 节、64 个考点、140 张卡片和 170 道练习。本轮更新 13 组插图，涉及 21 道练习。保留原图、卡号、题号及进度键，个人教学内容和校对材料仅保存在本地。
+- 同一题图在多章使用时，选图清单可用 `alsoTargets` 明列其余相对路径。构建时逐个验证原图内容和引用关系，拒绝重复绑定。校对支持 G 系列图号。
+- 题目可选填 `imageDetails`。每项包含从 0 开始的图片索引 `index`、按钮文字 `label` 与像素范围 `rect`，依次为左上角横坐标、纵坐标、宽度、高度。示例见 [第五章](geography/demo/chapter5.json)。
+- 运行 `python geography/build.py --publish-demo` 可从默认示例重新封装两个公开页面。此模式拒绝指定其他内容或输出目录。
 
 ## 2026-12-21 · 选择性必修一知识卡二修
 
@@ -103,7 +111,7 @@ node geography/tools/test-review.cjs
 
 ### 接入本地图片任务
 
-运行 `python geography/tools/review.py --manifest <本地清单.json>`。清单是 JSON 数组，图片路径相对于清单目录，编号使用 D、R、W 加两位数字。N01 代表独立新绘。
+运行 `python geography/tools/review.py --manifest <本地清单.json>`。清单是 JSON 数组，图片路径相对于清单目录，编号使用 D、R、W、G 加两位数字。N01 代表独立新绘。
 
 ```json
 [{"id":"W01","chapter":"四","title":"水流方向","target":"chapter4/flow.png","priority":"改善","material":"核对水位与流向","prompt":"保持箭头起点、终点和方向。"}]

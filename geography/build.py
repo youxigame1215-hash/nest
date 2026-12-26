@@ -6,7 +6,10 @@ base=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser(description='Build the offline geography preview and integrated NEST page')
 parser.add_argument('--content',type=Path,default=base/'demo')
 parser.add_argument('--out',type=Path,default=base/'dist')
+parser.add_argument('--publish-demo',action='store_true',help='Refresh only the standalone public samples from demo/')
 args=parser.parse_args()
+if args.publish_demo and (args.content.resolve() != (base/'demo').resolve() or args.out.resolve() != (base/'dist').resolve()):
+ parser.error('Public artifacts must use the default demo and dist folders')
 out=args.out.resolve()
 if out==base.parent or out==base: parser.error('Use a separate output directory')
 content=args.content.resolve()
@@ -39,7 +42,7 @@ assert all(a['point'] in points and a['links'] for a in questions)
 assert all(a['teacher'] or a['pages'] for a in cards)
 assets={}
 selected=selected_images(content,cards,questions)
-if selected:print('Local figure selections:',len(selected))
+if selected:print('Local figures:',len(set(selected.values())), 'paths:',len(selected))
 def bind(s):
  f=selected.get(s) or (content/s).resolve()
  if not f.is_relative_to(content) or f.suffix not in ('.jpg','.png','.jpeg','.webp'):
@@ -63,6 +66,11 @@ for c in cards:
 for q in questions:
  assert q['source'] and q['prompt'] and q['point'] in points and q['links'] and all(i in codes for i in q['links'])
  for image in q['images']:bind(image)
+ for detail in q.get('imageDetails',[]):
+  if not (type(detail['index']) is int and 0<=detail['index']<len(q['images']) and
+          len(detail['rect'])==4 and all(type(v) is int and v>=0 for v in detail['rect']) and
+          min(detail['rect'][2:])>0 and isinstance(detail['label'],str) and detail['label'].strip()):
+   raise ValueError(f"Invalid image detail in {q['id']}")
  q.setdefault('fit','配套练习')
 def js(obj):return json.dumps(obj,ensure_ascii=False).replace('</','<\\/')
 topics=['地球的运动','地表形态的塑造','大气的运动','水的运动','自然环境的整体性与差异性']
@@ -70,7 +78,7 @@ sectionNames=[['地球的自转和公转','地球运动的地理意义'],['塑�
 sections=[(f'{i:02}-{j:02}','第'+'一二三'[j-1]+'节',name) for i,ns in enumerate(sectionNames,1) for j,name in enumerate(ns,1)]
 assert all(k[:5] in {s[0] for s in sections} for k in points)
 numbers='、'.join('一二三四五'[int(k)-1] for k in chapters)
-pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1',section='第'+numbers+'章 · '+str(len({k[:5] for k in points}))+' 节',
+pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1',section=('全五章 · ' if len(chapters)==5 else '第'+numbers+'章 · ')+str(len({k[:5] for k in points}))+' 节',
              topic=topics[int(next(iter(chapters)))-1] if len(chapters)==1 else '自然地理基础',sections=sections,chapterTitles=topics,
              source='NEST 原创交互示例' if content==(base/'demo').resolve() else '资料来源见各张卡片',
              cards=cards,questions=questions,points=points,cover=read('cover.svg')))
@@ -137,6 +145,11 @@ face = nest.index('<g id="face"')
 awake = nest.index('<g id="awake"', face)
 assert 'id="mouth"' in nest[face:awake] and awake - face < 1000
 nest = nest[:face] + nest[awake:]
+if content == (base/'demo').resolve():
+ nest = '\n'.join(line.rstrip(' \t') for line in nest.split('\n'))
 (out/'index.html').write_text(nest,encoding='utf-8')
 shutil.copyfile(base/'../privacy.html',out/'privacy.html')
 print(len(cards),len(questions),len(assets),len(nest))
+if args.publish_demo:
+ shutil.copyfile(out/'preview.html',base/'preview.html')
+ shutil.copyfile(out/'index.html',base/'NEST.html')

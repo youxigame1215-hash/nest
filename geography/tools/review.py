@@ -32,10 +32,10 @@ if args.manifest:
     seen = set()
     for task in tasks:
         key = task['id']
-        if not re.fullmatch(r'[DRNW][0-9]{2}', key) or key in seen:
+        if not re.fullmatch(r'[DRNWG][0-9]{2}', key) or key in seen:
             raise ValueError('Invalid or repeated task ID')
         seen.add(key)
-        if task['chapter'] not in ('二', '三', '四') or not all(isinstance(task.get(k),str) for k in ('title','material','prompt','priority')):
+        if task['chapter'] not in ('一', '二', '三', '四', '五') or not all(isinstance(task.get(k),str) for k in ('title','material','prompt','priority')):
             raise ValueError(key)
         if key == 'N01':
             task.update(ref=None, sha=None, target=None)

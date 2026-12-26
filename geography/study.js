@@ -20,6 +20,14 @@ function mountStudy(host,api,books,css){
   return list.every(q=>answered(state.draft[q.id]))?'已作答':'已浏览'
  }
  const image=(url,caption)=>'<button class="image" data-c="zoom"><img src="'+url+'" alt="'+esc(caption)+'"><small>'+esc(caption)+'　⊕ 放大</small></button>'
+ function questionImage(q,url,i){
+  const details=(q.imageDetails||[]).filter(d=>d.index===i)
+  const photo=image(url,'试题配图 '+(i+1))
+  if(!details.length)return photo
+  return '<div class="figureDetail">'+photo+details.map(d=>
+   '<button class="chip" data-c="detail" data-rect="'+esc(d.rect.join(','))+'">'+esc(d.label)+'</button>'
+  ).join('')+'</div>'
+ }
  function draw(title,html,bottom='',back='back'){
  main.className=page==='shelf'?'desk':''
  $('.shell').classList.toggle('library',page==='shelf')
@@ -98,7 +106,7 @@ function mountStudy(host,api,books,css){
    }
   }
  }
- const shortId=id=>id.replace(/^C[1-5]S[1-3]-/,'')
+ const shortId=id=>/^C[15]-/.test(id)?String(cards.filter(c=>c.point.slice(0,2)===('0'+id[1])).findIndex(c=>c.id===id)+1).padStart(2,'0'):id.replace(/^C[1-5]S[1-3]-/,'')
  const secOf=c=>c.point.slice(0,5)
  const sectionCards=id=>cards.filter(c=>secOf(c)===id)
  const countSeen=list=>list.filter(c=>state.seen.includes(c.id)).length
@@ -351,7 +359,7 @@ function mountStudy(host,api,books,css){
  const count=(qi+1)+' / '+list.length
  const picker=list.length>1?'<button id="questionCount" data-c="numbers" aria-expanded="false" aria-label="选择题号，当前 '+count+'">'+count+'</button>':'　'+count
  draw((pack.isDemo?'模拟 · ':'')+(review?'复习检测':'随堂练习')+picker,
- '<article class="paper">'+tag(review?scopeName(scope)+'自测':esc(q.fit))+material(q.material)+q.images.map((v,i)=>image(v,'试题配图 '+(i+1))).join('')+
+ '<article class="paper">'+tag(review?scopeName(scope)+'自测':esc(q.fit))+material(q.material)+q.images.map((v,i)=>questionImage(q,v,i)).join('')+
  '<p><strong>'+esc(q.prompt)+'</strong></p>'+
  (q.options.length?q.options.map((o,i)=>btn('pick:'+i,'<span>'+String.fromCharCode(65+i)+'</span>'+esc(o),'option'+(a[q.id]===i?' picked':''))).join(''):'<textarea maxlength="1500" placeholder="写下你的思路…" aria-label="作答">'+esc(a[q.id])+'</textarea>')+
  '<div class="note muted" id="hint">'+(answered(a[q.id])?'已记录作答':'可以跳过')+' · 本次不判分</div><details class="source"><summary>题目出处</summary><small>'+esc(q.source)+'</small></details></article>',
@@ -527,9 +535,22 @@ function mountStudy(host,api,books,css){
   b.textContent=enabled?'逐图阅读':'并排对照'
   break
  }
+ case 'detail':
  case 'zoom':{
+ const source=act==='detail'?b.closest('.figureDetail').querySelector('img'):b.querySelector('img')
+ const enlarged=source.cloneNode()
+ if(act==='detail'&&source.naturalWidth){
+  const [x,y,w,h]=b.dataset.rect.split(',').map(Number)
+  if([x,y,w,h].every(Number.isInteger)&&x>=0&&y>=0&&w>0&&h>0&&x+w<=source.naturalWidth&&y+h<=source.naturalHeight){
+   const crop=document.createElement('canvas')
+   crop.width=w;crop.height=h
+   crop.getContext('2d').drawImage(source,x,y,w,h,0,0,w,h)
+   enlarged.src=crop.toDataURL()
+   enlarged.alt=b.textContent
+  }
+ }
  const layer=document.createElement('aside');layer.className='zoom';layer.innerHTML='<header>'+btn('back','收起')+btn('scale:0.66','缩小')+btn('scale:1.5','放大')+'</header><div></div>'
- layer.lastChild.append(b.querySelector('img').cloneNode());$('.shell').append(layer);layer.querySelector('button').focus();break}
+ layer.lastChild.append(enlarged);$('.shell').append(layer);layer.querySelector('button').focus();break}
  case 'scale':{const img=$('.zoom img');img.style.width=Math.max(100,Math.min(500,(parseFloat(img.style.width)||100)*Number(v)))+'%';break}
  }
  }

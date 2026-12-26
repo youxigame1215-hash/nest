@@ -36,7 +36,7 @@ async function exportProgress(page) {
 async function preview(page) {
   await openPreview(page);
   const ids = await page.locator('details.lesson').evaluateAll(rows => rows.map(row => row.dataset.id.slice(0, 2)));
-  assert.deepEqual([...new Set(ids)], ['02', '03', '04']);
+  assert.deepEqual([...new Set(ids)], ['01', '02', '03', '04', '05']);
   assert.ok(await page.locator('main').evaluate(main => main.scrollWidth <= main.clientWidth + 1));
 
   const sample = await page.evaluate(() => {
@@ -57,6 +57,20 @@ async function preview(page) {
   assert.equal(sample.legacy.length, 9);
   assert.ok(sample.legacy.every(question => question.gradeKey == null));
   assert.ok(sample.legacy.some(question => question.options.length > 1));
+
+  const fifthCard = await page.evaluate(() => {
+    const index = books[0].cards.findIndex(card => card.id === 'C5-stations');
+    return { point: books[0].cards[index].point, index };
+  });
+  await openCard(page, fifthCard);
+  await control(page, 'flip').click();
+  await page.locator('article img').evaluate(img => img.decode());
+  await control(page, 'detail').click();
+  const crop = page.locator('.zoom img');
+  await crop.evaluate(img => img.decode());
+  assert.deepEqual(await crop.evaluate(img => [img.naturalWidth, img.naturalHeight]), [374, 488]);
+  await page.locator('.zoom [data-c="back"]').click();
+  await control(page, 'toc').click();
 
   await openCard(page, sample.third);
   await control(page, 'flip').click();
@@ -103,7 +117,7 @@ async function preview(page) {
   await control(page, 'toc').click();
 
   await control(page, 'review:all').click();
-  for (const chapter of ['02', '03', '04']) {
+  for (const chapter of ['01', '02', '03', '04', '05']) {
     const points = page.locator(`input[data-point^="${chapter}"]`);
     assert.ok(await points.count(), `Chapter ${chapter} has practice points`);
     assert.ok(await points.evaluateAll(inputs => inputs.every(input => input.checked)));

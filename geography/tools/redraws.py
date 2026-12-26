@@ -42,7 +42,7 @@ def selected_images(content, cards, questions):
     addition = None
     for item in json.loads(manifest.read_text(encoding='utf-8-sig')):
         code = item['id']
-        if not re.fullmatch(r'[DRNW][0-9]{2}', code) or code in codes:
+        if not re.fullmatch(r'[DRNWG][0-9]{2}', code) or code in codes:
             raise ValueError(f"Invalid or duplicate figure ID: {code}")
         codes.add(code)
         file = _checked(folder.resolve(), item['path'], item['replacementHash'])
@@ -72,9 +72,19 @@ def selected_images(content, cards, questions):
                 if len(matches) != 1:
                     raise ValueError(f"Expected one referenced original for {code}, found {matches}")
                 target = matches[0]
-        if target in result:
-            raise ValueError(f"Duplicate figure target: {target}")
-        result[target] = file
+        # A shared figure can have a copy in each chapter. Only opt in
+        # explicitly named, referenced copies whose originals match.
+        aliases = item.get('alsoTargets', [])
+        if not isinstance(aliases, list) or (aliases and code == 'N01'):
+            raise ValueError(f"Invalid shared figure list for {code}")
+        for ref in [target, *aliases]:
+            if ref != target:
+                _checked(content, ref, digest)
+                if ref not in refs:
+                    raise ValueError(f"Unreferenced shared figure: {ref}")
+            if ref in result:
+                raise ValueError(f"Duplicate figure target: {ref}")
+            result[ref] = file
     if addition:
         card, block = addition
         # Keep the explanatory paragraph between this overview and the winter/summer gallery.

@@ -46,6 +46,21 @@ class TestRedraws(unittest.TestCase):
         self.assertEqual((self.root / 'first.png').read_bytes(), b'first.png')
         self.assertEqual(mapping['first.png'].read_bytes(), b'R01.png')
 
+    def test_shared_chapter_images(self):
+        row = self.row('G10', 'question.png')
+        (self.root / 'copy.png').write_bytes(b'question.png')
+        row['alsoTargets'] = ['copy.png']
+        with self.assertRaises(ValueError):
+            self.apply(row)
+        self.questions.append({'images': ['copy.png']})
+        images = self.apply(row)
+        self.assertEqual(images['question.png'], images['copy.png'])
+        with self.assertRaises(ValueError):
+            self.apply(row, self.row('G11', 'copy.png'))
+        (self.root / 'copy.png').write_bytes(b'different')
+        with self.assertRaises(ValueError):
+            self.apply(row)
+
     def test_changed_files(self):
         row = self.row('W01', 'question.png')
         for field in ('replacementHash', 'originalHash'):
