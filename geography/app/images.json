@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "book": "geoXB1",
+  "cards": 18,
+  "questions": 19,
+  "points": 14,
+  "paths": 1,
+  "files": 4,
+  "pages": {
+    "index.html": {
+      "sourceBytes": 19940676,
+      "sourceSHA256": "af33a3023cc700d415e0e27682b84546e2811311a5eb138d394a499eec233b35",
+      "bytes": 6196918
+    },
+    "preview.html": {
+      "sourceBytes": 377359,
+      "sourceSHA256": "7be50a753b9211873a81a7f56bc6fea41a24b6fdfe6f3eec314e57de2b09be66",
+      "bytes": 316205
+    }
+  },
+  "assets": {
+    "stations.png": {
+      "file": "images/3c1520a2053adae7b7206189.png",
+      "width": 1200,
+      "height": 570,
+      "bytes": 48003,
+      "sha256": "3c1520a2053adae7b7206189406018b873a4a8ac76a8d435d5cf308fb21cb88e"
+    }
+  },
+  "shell": {
+    "gallery": {
+      "file": "images/f08d0c17d2ab140be8c31e1c.png",
+      "width": 1086,
+      "height": 1448,
+      "bytes": 3564301,
+      "sha256": "f08d0c17d2ab140be8c31e1ceb498817e77e694d7f579b9933a8cfe7e00e64bb"
+    },
+    "pet": {
+      "file": "images/6a41b086a342b2d990107363.png",
+      "width": 1536,
+      "height": 1024,
+      "bytes": 2729652,
+      "sha256": "6a41b086a342b2d99010736350d2a51e9d2692b4d97e389981135002476e24a0"
+    },
+    "cover": {
+      "file": "images/b700c83976356c71f7333f7d.png",
+      "width": 841,
+      "height": 1870,
+      "bytes": 3966535,
+      "sha256": "b700c83976356c71f7333f7d3ff9f55ec069019e9ce9e9b8785cfc53ecb2943e"
+    }
+  }
+}

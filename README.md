@@ -4,6 +4,18 @@
 
 下载 HTML 后可直接用浏览器打开。集成版选择「访客体验 → 书架」。根目录仍保留原版应用。
 
+## 2026-12-31 · 按需加载图片的地理书架
+
+[进入集成示例](https://youxigame1215-hash.github.io/nest/geography/app/index.html) · [直接打开书架](https://youxigame1215-hash.github.io/nest/geography/app/preview.html) · [离线目录](geography/app)
+
+两个入口共用 18 张示例卡和 19 道练习。集成页从 19.94 MB 减至 6.20 MB。图片另存为原文件，进入知识卡后按需读取。离线使用时请保留整个 `geography/app/` 目录，单独转发 HTML 可选本页顶部的单文件版。切换入口前先在原版导出个人进度，新入口可导入备份。
+
+公开示例维护步骤
+
+1. 先按下方说明更新并检查单文件示例。准备 Python 3.10 以上版本和 Pillow，在仓库根目录运行 `python -B geography/tools/build_app.py --demo --out ../nest-public-app`。输出须为新目录。
+2. 用已安装 Playwright 和 Chromium 的 Node.js 环境运行 `node geography/tools/test_app.cjs ../nest-public-app`。可用 `CHROME_PATH` 指定浏览器。测试会在本机检查图片、翻卡、分区放大和断网直读。
+3. 校验通过后，将本次示例目录作为完整的 `geography/app/` 发布。仅发布由 `--demo` 生成的示例，个人教学资料和进度备份均留在本机。
+
 ## 2026-12-31 · 让学生能从图上说出依据
 
 教师提出给两幅断层剖面标出断裂面。学生可以先找断裂面，再分上下盘，最后用同一标志层核对相对运动。把断裂面反向倾斜，再让学生试一次。
