@@ -55,7 +55,7 @@ async function preview(page) {
   });
   assert.equal(sample.linked.length, 3);
   assert.equal(sample.legacy.length, 9);
-  assert.ok(sample.legacy.every(question => question.gradeKey == null));
+  assert.ok(sample.legacy.every(q => q.options.length ? Number.isInteger(q.gradeKey) && q.explanation : q.reference));
   assert.ok(sample.legacy.some(question => question.options.length > 1));
 
   const fifthCard = await page.evaluate(() => {
@@ -75,9 +75,10 @@ async function preview(page) {
   await openCard(page, sample.third);
   await control(page, 'flip').click();
   await visibleText(page.locator('#questionCount'), '1 / 3');
-  await visibleText(page.locator('#hint'), '本次不判分');
+  assert.ok(await control(page, 'submit').isDisabled());
   await control(page, 'pick:0').click();
-  await visibleText(page.locator('#hint'), '已记录作答');
+  await control(page, 'submit').click();
+  await visibleText(page.getByRole('status'), '回答正确');
   await control(page, 'numbers').click();
   assert.match(await control(page, 'jump:0').getAttribute('aria-label'), /已作答/);
   assert.match(await control(page, 'jump:1').getAttribute('aria-label'), /未作答/);

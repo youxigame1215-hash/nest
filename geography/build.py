@@ -27,6 +27,16 @@ if '3' not in chapters and (content/'cards.json').exists():
  chapters['3']=dict(cards=old_cards,questions=data('extra')+data('questions'),
                    points={'03-02-01':'三圈环流及气压带风带','03-02-02':'气压带和风带的季节移动','03-02-03':'海陆分布与气压中心','03-02-04':'季风环流'})
 if not chapters:parser.error('No chapter files found')
+# Public teaching examples are separate from any local course or exam bank.
+is_demo = content == (base/'demo').resolve()
+if is_demo:
+ for number, addition in data('workshop').items():
+  chapter=chapters[number]
+  for point,title in addition['points'].items():
+   if point in chapter['points']:raise ValueError('Duplicate point '+point)
+   chapter['points'][point]=title
+  for key in ('cards','questions'):chapter[key].extend(addition[key])
+  chapter['cards'].sort(key=lambda card:card['point'])
 chapters=dict(sorted(chapters.items()))
 cards,questions,points=[],[],{}
 for num,chapter in chapters.items():
@@ -53,7 +63,7 @@ def bind(s):
 for c in cards:
  assert c['source'] and c['blocks'] and c['point'] in points and c['ask']
  for b in c['blocks']:
-  assert any(b.get(k) for k in ('image','text','steps','headers','pair','states')),c['id']
+  assert any(b.get(k) for k in ('image','text','steps','headers','pair','states','riverModel')),c['id']
   if 'states' in b:
    assert len(b['states'])>=2 and all(x['label'] and x['text'] for x in b['states'])
    for x in b['states']:
@@ -65,6 +75,17 @@ for c in cards:
   if 'steps' in b:assert isinstance(b['steps'],list) and all(isinstance(v,str) for v in b['steps'])
 for q in questions:
  assert q['source'] and q['prompt'] and q['point'] in points and q['links'] and all(i in codes for i in q['links'])
+ if is_demo:
+  if q['options']:
+   key=q.get('gradeKey')
+   if type(key)!=int or not 0<=key<len(q['options']) or not q.get('explanation','').strip():
+    raise ValueError('Missing demo grade or explanation for '+q['id'])
+  elif not q.get('reference','').strip() or 'gradeKey' in q:
+   raise ValueError('Written demo needs an ungraded reference for '+q['id'])
+ if 'materialTable' in q:
+  grid=q['materialTable']
+  if not grid['headers'] or not grid['rows'] or any(len(r)!=len(grid['headers']) for r in grid['rows']):
+   raise ValueError('Check table columns for '+q['id'])
  for image in q['images']:bind(image)
  for detail in q.get('imageDetails',[]):
   if not (type(detail['index']) is int and 0<=detail['index']<len(q['images']) and
@@ -78,7 +99,7 @@ sectionNames=[['地球的自转和公转','地球运动的地理意义'],['塑�
 sections=[(f'{i:02}-{j:02}','第'+'一二三'[j-1]+'节',name) for i,ns in enumerate(sectionNames,1) for j,name in enumerate(ns,1)]
 assert all(k[:5] in {s[0] for s in sections} for k in points)
 numbers='、'.join('一二三四五'[int(k)-1] for k in chapters)
-pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1',section=('全五章 · ' if len(chapters)==5 else '第'+numbers+'章 · ')+str(len({k[:5] for k in points}))+' 节',
+pack=js(dict(key='geoXB1',title='自然地理基础',volume='选择性必修 1 · 公开示例' if is_demo else '选择性必修 1',section=('全五章 · ' if len(chapters)==5 else '第'+numbers+'章 · ')+str(len({k[:5] for k in points}))+' 节',
              topic=topics[int(next(iter(chapters)))-1] if len(chapters)==1 else '自然地理基础',sections=sections,chapterTitles=topics,
              source='NEST 原创交互示例' if content==(base/'demo').resolve() else '资料来源见各张卡片',
              cards=cards,questions=questions,points=points,cover=read('cover.svg')))
@@ -94,14 +115,14 @@ const books=['''+pack+'''], studyStyle='''+js(style)+''';
  }
 }
 '''
-preview='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEST · 地理书架</title>
+preview='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEST · 地理书架 · '''+('公开示例' if is_demo else '离线版')+'''</title>
 <style>body{margin:0;background:#f1e5d6;display:grid;place-items:center;height:100dvh}#book{position:relative;width:min(100vw,510px);height:100dvh;overflow:hidden}@media(min-width:560px){#book{border-radius:26px;height:min(94dvh,940px);box-shadow:0 12px 55px #67352e29}}</style>
 <div id="book"></div><script>'''+script+'''
 const progress={}
 const study=mountStudy(document.querySelector('#book'),{read:k=>progress[k],write:(k,v)=>progress[k]=v,clock:()=>'',label:'试读记录仅本次有效'},books,studyStyle)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')study.back()})
 </script></html>'''
-(out/'preview.html').write_text(preview,encoding='utf-8')
+(out/'preview.html').write_bytes(preview.encode('utf-8'))
 nest=read('../index.html')
 def inject(old,new):
  global nest
@@ -134,7 +155,7 @@ inject('</style>',"""#sheet.agenda{max-height:min(74%,630px)}
 </style>""")
 inject('initLight();staticText()',script+read('library.js')+'\ninitLight();staticText()')
 # Keep the unmodified attic available alongside the local Claude cover.
-(out/'xiaochun.html').write_text(nest,encoding='utf-8')
+(out/'xiaochun.html').write_bytes(nest.encode('utf-8'))
 painting = '<image id="painting" width="841" height="1870" href="data:image/png;base64,'
 start = nest.index(painting) + len(painting)
 end = nest.index('"', start)
@@ -147,7 +168,7 @@ assert 'id="mouth"' in nest[face:awake] and awake - face < 1000
 nest = nest[:face] + nest[awake:]
 if content == (base/'demo').resolve():
  nest = '\n'.join(line.rstrip(' \t') for line in nest.split('\n'))
-(out/'index.html').write_text(nest,encoding='utf-8')
+(out/'index.html').write_bytes(nest.encode('utf-8'))
 shutil.copyfile(base/'../privacy.html',out/'privacy.html')
 print(len(cards),len(questions),len(assets),len(nest))
 if args.publish_demo:

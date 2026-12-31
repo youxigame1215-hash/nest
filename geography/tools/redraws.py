@@ -47,7 +47,17 @@ def selected_images(content, cards, questions):
         codes.add(code)
         file = _checked(folder.resolve(), item['path'], item['replacementHash'])
         target, digest = item['target'], item['originalHash']
-        if code == 'N01':
+        if item.get('adopted') is True:
+            # The new art is the sole physical file. The old name and digest
+            # are provenance, not a fallback that would revive a blurry scan.
+            if (code == 'N01' or not isinstance(target, str) or not target
+                    or not re.fullmatch(r'[0-9a-f]{64}', digest or '')
+                    or item.get('alsoTargets') or target in refs):
+                raise ValueError(f"Invalid retired figure for {code}: {target}")
+            target = file.relative_to(content).as_posix()
+            if target not in refs:
+                raise ValueError(f"Unreferenced adopted figure: {code}")
+        elif code == 'N01':
             matches = [card for card in cards if card['id'] == 'Q50']
             if target is not None or digest is not None or len(matches) != 1:
                 raise ValueError("N01 requires the seasonal rain belt card Q50 and no original")

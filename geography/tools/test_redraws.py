@@ -67,6 +67,21 @@ class TestRedraws(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.apply({**row, field: '0' * 64})
 
+    def test_adopted_replacement_needs_only_the_verified_new_file(self):
+        row = dict(self.row('G28', 'first.png'), adopted=True)
+        with self.assertRaises(ValueError):
+            self.apply(row)
+        self.cards[0]['blocks'][1]['pair'][0]['image'] = 'redraws/G28.png'
+        (self.root / 'first.png').unlink()
+        self.assertEqual(self.apply(row), {'redraws/G28.png': self.folder / 'G28.png'})
+        for key, value in [('replacementHash', '1' * 64), ('originalHash', None),
+                           ('alsoTargets', ['second.png'])]:
+            with self.assertRaises(ValueError):
+                self.apply({**row, key: value})
+        self.cards[0]['blocks'][1]['pair'][0]['image'] = 'second.png'
+        with self.assertRaises(ValueError):
+            self.apply(row)
+
     def test_ambiguous_legacy_path_and_duplicates(self):
         (self.root / 'old.png').write_bytes(b'first.png')
         (self.root / 'second.png').write_bytes(b'first.png')
