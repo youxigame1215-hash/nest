@@ -1,6 +1,6 @@
 # 上盘一定在高处吗？一次高中地理课件的逐卡订正
 
-**NEST 教学日志 · 2026 年 12 月 31 日**　｜　[打开互动示例](https://youxigame1215-hash.github.io/nest/geography/preview.html)　｜　[查看 37 条订正明细](cases.csv)
+**NEST 教学日志 · 2026 年 12 月 31 日**　｜　[图文阅读版与可搜索明细](https://youxigame1215-hash.github.io/nest/geography/teaching-20261231.html)　｜　[打开互动示例](https://youxigame1215-hash.github.io/nest/geography/preview.html)　｜　[查看 37 条订正明细](cases.csv)
 
 有一张讲断层的卡，已经写了“上盘相对下降为正断层”，图中也画了两个箭头。教师指着每幅剖面图中间的斜线，要求在图上补三个字。
 
