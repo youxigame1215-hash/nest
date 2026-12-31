@@ -1,6 +1,6 @@
 # NEST · 小春的阁楼
 
-[在线试读地理书架](https://youxigame1215-hash.github.io/nest/geography/preview.html) · [公开示例 HTML](geography/preview.html) · [离线集成示例](geography/NEST.html) · [教师订正日志](https://github.com/youxigame1215-hash/nest/blob/main/docs/teaching/2026-12-31/README.md)
+[在线试读地理书架](https://youxigame1215-hash.github.io/nest/geography/preview.html) · [公开示例 HTML](geography/preview.html) · [离线集成示例](geography/NEST.html) · [教师订正日志 · 图文阅读版](https://youxigame1215-hash.github.io/nest/geography/teaching-20261231.html) · [GitHub 原文](https://github.com/youxigame1215-hash/nest/blob/main/docs/teaching/2026-12-31/README.md)
 
 下载 HTML 后可直接用浏览器打开。集成版选择「访客体验 → 书架」。根目录仍保留原版应用。
 
@@ -14,6 +14,7 @@
 - 14 道单选支持首次作答、解析、错题订正和报告。5 道文字题可单独展开参考答案，不计入单选得分。此前未判分的选择不自动计为首次提交。
 - 知识卡可使用分步图、锋线符号、空气柱与越山剖面。河曲演示支持暂停、分步和减少动态效果。题干可单列知识提示、呈现可换行的数表，并可单独展开补充图。
 - 私有教材接入支持合卡后继续阅读、旧题历史与新题草稿分离，以及高清图验证通过后退出旧图依赖。本地教学完整版共 139 张卡和 170 道练习，85 道单选与 85 道文字题均有答案。合卡保留原有练习。公开示例使用独立编写的练习和标明用途的模拟数据。
+- 教研分享可使用[单页阅读版](https://youxigame1215-hash.github.io/nest/geography/teaching-20261231.html)，内嵌 9 幅插图和 37 条可搜索的订正记录。[保存 HTML](geography/teaching-20261231.html) 后可离线阅读。GitHub Pages 当前从本地理开发分支发布。更新阅读版时，两分支的同名 HTML 需保持一致。
 - 开发者可运行 `python geography/build.py --publish-demo` 生成公开页面。执行下文的浏览器测试后，再运行 `node geography/tools/test-workshop.cjs`，直接离线检查两个待发布的 HTML。
 
 ## 2026-12-26 · 五章书架与题图修订
