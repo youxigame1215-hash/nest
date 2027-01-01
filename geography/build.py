@@ -119,7 +119,7 @@ preview='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="v
 <style>body{margin:0;background:#f1e5d6;display:grid;place-items:center;height:100dvh}#book{position:relative;width:min(100vw,510px);height:100dvh;overflow:hidden}@media(min-width:560px){#book{border-radius:26px;height:min(94dvh,940px);box-shadow:0 12px 55px #67352e29}}</style>
 <div id="book"></div><script>'''+script+'''
 const progress={}
-const study=mountStudy(document.querySelector('#book'),{read:k=>progress[k],write:(k,v)=>progress[k]=v,clock:()=>'',label:'试读记录仅本次有效'},books,studyStyle)
+const study=mountStudy(document.querySelector('#book'),{read:k=>progress[k],write:(k,v)=>progress[k]=v,clock:()=>'',label:'试读记录仅本次有效',openCard:location.hash.slice(1)},books,studyStyle)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')study.back()})
 </script></html>'''
 (out/'preview.html').write_bytes(preview.encode('utf-8'))

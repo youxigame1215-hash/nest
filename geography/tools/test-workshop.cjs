@@ -31,8 +31,8 @@ async function check(browser, file, width) {
   };
   await tap('book:0');
   const cards = await page.evaluate(() => books[0].cards.map(c => c.id));
-  assert.equal(cards.length,18);
-  for(const id of ['C2S2-05','C2S3-06','Q30','Q35','Q42b','T62']){
+  assert.equal(cards.length,20);
+  for(const id of ['C2S2-05','C2S3-06','Q30','Q35','Q34','Q34b','Q42b','T62']){
     const row=page.locator('[data-c="card:'+cards.indexOf(id)+'"]');
     await row.evaluate(el => {el.closest('details').open=true});
     await row.click();
@@ -70,6 +70,21 @@ async function check(browser, file, width) {
       await snap('.foehn','foehn');
     }
     assert(await page.locator('article.paper').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1), id);
+    if(id==='Q34'||id==='Q34b'){
+      await tap('pressure');
+      const dlg=page.locator('.pressureLesson');
+      assert.match(await dlg.innerText(),/1013.25 百帕/);
+      await dlg.locator('summary').click();
+      for(const [n,word] of [[3,'升高'],[5,'保持不变'],[7,'降低']]){
+        await dlg.locator('[data-out="'+n+'"]').click();
+        assert((await dlg.locator('#demo').textContent()).includes(word));
+      }
+      await dlg.locator('#done').click();
+      await tap('flip'); await tap(id==='Q34'?'pick:2':'pick:1'); await tap('submit');
+      assert.match(await page.getByRole('status').textContent(),/回答正确/);
+      await tap('toc');
+      continue;
+    }
     await tap('flip');
     if(id==='T62'){
       assert.match(await page.locator('.studyHint').textContent(),/ITCZ/);
@@ -91,7 +106,7 @@ async function check(browser, file, width) {
     await tap('toc');
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS',file,width,'six lessons, diagrams, table, correction and references offline');
+  console.log('PASS',file,width,'eight lessons, diagrams, table, correction and references offline');
   await page.close();
 }
 (async()=>{

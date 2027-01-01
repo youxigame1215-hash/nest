@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "book": "geoXB1",
-  "cards": 18,
-  "questions": 19,
-  "points": 14,
+  "cards": 20,
+  "questions": 21,
+  "points": 15,
   "paths": 1,
   "files": 4,
   "pages": {
     "index.html": {
-      "sourceBytes": 19940676,
-      "sourceSHA256": "af33a3023cc700d415e0e27682b84546e2811311a5eb138d394a499eec233b35",
-      "bytes": 6196918
+      "sourceBytes": 19948750,
+      "sourceSHA256": "3fb7500738b66877de4ca7692ce077f5019368137e2bd7b1cde39e1683e72b08",
+      "bytes": 6207913
     },
     "preview.html": {
-      "sourceBytes": 377359,
-      "sourceSHA256": "7be50a753b9211873a81a7f56bc6fea41a24b6fdfe6f3eec314e57de2b09be66",
-      "bytes": 316205
+      "sourceBytes": 387459,
+      "sourceSHA256": "8e6ad57e51fc9522dc24a56b74e4a499d301aa9e94cb1513da25b20b145282eb",
+      "bytes": 327232
     }
   },
   "assets": {

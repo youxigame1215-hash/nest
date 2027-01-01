@@ -197,3 +197,28 @@
  .questionGrid .nativeTable table{font-size:12px}
  .questionGrid .nativeTable :is(th,td){padding:7px 1px}
 }
+
+/* 低压与高压 */
+.pressureTitle{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0}
+.pressureTitle h2{margin:0}
+.pressureTitle button{padding:7px 10px;color:#793447;font-size:14px;white-space:nowrap;background:#f4e8e0}
+.pressureLesson{color:#4a3535;border:1px solid #e0d3bf;border-radius:18px;width:min(94vw,475px);max-width:94vw;max-height:91vh;max-height:91dvh;padding:20px;background:#fffdf7;line-height:1.68;font-size:16px;overscroll-behavior:contain}
+.pressureLesson::backdrop{background:#30251f75}
+.pressureHead{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-20px;background:#fffdf7;padding:8px 0;margin:-8px 0 7px}
+.pressureLesson h2{margin:0;font:700 20px/1.4 "Songti SC",serif;color:#305e50}
+.pressureLesson h3{color:#305e50;margin:16px 0 6px;font-size:17px;line-height:1.5}
+.pressureLesson p{margin:6px 0}
+.pressureLesson strong{color:#2c5b4b}
+.pressureLesson button{background:#f2e9dd;color:#574343;font-size:14px;padding:6px 12px;border-radius:12px;flex-shrink:0}
+.pressureLesson button[aria-pressed=true]{color:white;background:#3f685b}
+.pressureLesson table{border-collapse:collapse;text-align:center;width:100%;font-size:15px;margin:10px 0;font-variant-numeric:tabular-nums}
+.pressureLesson th,.pressureLesson td{padding:5px 1px;border:1px solid #d6dacd}
+.pressureLesson th,.pressureLesson td:last-child{background:#eff3e6;color:#31584a;font-weight:600}
+.pressureLesson details{margin-top:14px;border-top:1px dashed #ddc7b6;padding-top:9px}
+.pressureLesson summary{cursor:pointer;font-size:15px;color:#793447;font-weight:600}
+.pressureLesson #cases{display:flex;gap:4px;margin-top:9px}
+.pressureLesson #cases button{min-height:42px;flex:1;padding:7px 3px}
+.pressureLesson #demo{padding:12px;background:#eef4e9;color:#284d40;border-radius:10px;margin:10px 0 0}
+.pressureLesson :focus-visible{outline:2px solid #7c3549;outline-offset:2px}
+@media(max-width:395px){.pressureLesson{padding:14px}.pressureHead{top:-14px}.pressureLesson table{font-size:14px}}
+.pressureLesson .pressureNote{margin:10px 0 15px;padding:10px 12px;background:#f0f4ea;border-left:3px solid #82a38b;border-radius:4px 10px 10px 4px;font-size:15px;line-height:1.7}.pressureLesson .pressureNote p{margin:0}.pressureLesson .pressureNote p+p{margin-top:4px;text-wrap:balance}.pressureLesson .pressureNote span{white-space:nowrap;font-variant-numeric:tabular-nums}.pressureLesson .pressureNote p:first-child{font-size:14px;color:#4e594d}@media(max-width:355px){.pressureLesson .pressureNote{padding:8px}.pressureLesson .pressureNote p:first-child{font-size:13px}}

@@ -503,7 +503,7 @@ function mountStudy(host,api,books,css){
  expanded=secOf(c)
  if(!state.seen.includes(c.id))state.seen.push(c.id)
  state.last=c.id;save()
- draw('知识卡片　'+(i+1)+' / '+cards.length,meter(i+1,cards.length)+'<article class="paper">'+tag(esc(scopeName(secOf(c))+'　·　'+c.id+'　·　'+points[c.point]))+'<h2>'+esc(c.title)+'</h2><p>'+esc(c.ask)+'</p><p class="summary">'+(c.summaryTitle?'<strong>'+esc(c.summaryTitle)+'</strong>':'')+esc(c.summary)+'</p>'+
+ draw('知识卡片　'+(i+1)+' / '+cards.length,meter(i+1,cards.length)+'<article class="paper">'+tag(esc(scopeName(secOf(c))+'　·　'+c.id+'　·　'+points[c.point]))+(c.pressureLesson?'<div class="pressureTitle"><h2>'+esc(c.title)+'</h2>'+btn('pressure','课堂追问','chip')+'</div>':'<h2>'+esc(c.title)+'</h2>')+'<p>'+esc(c.ask)+'</p><p class="summary">'+(c.summaryTitle?'<strong>'+esc(c.summaryTitle)+'</strong>':'')+esc(c.summary)+'</p>'+
  renderBlocks(c)+
  '<details class="source"><summary>教师设问与资料出处</summary><small>'+(c.teacher?'原设问　'+esc(c.teacher)+'<br>':'')+esc(c.source)+'<br>'+esc(c.pages)+c.blocks.flatMap(b=>b.pair||b.states||[b]).filter(b=>b.origin).map(b=>'<br>'+(b.originalTable?'表格来源':'配图')+'　'+esc(b.origin)).join('')+'<br>卡片文字根据以上资料整理。</small></details></article>',
  btn('prev','上一张','chip',!i)+(linked(c).length?btn('flip','翻面做题 · '+linked(c).length,'primary grow'):'<span class="readOnly">阅读卡 · 暂无题</span>')+btn('next',i===cards.length-1?'回目录':cards[i+1].point.slice(0,2)!==c.point.slice(0,2)?'下一章':secOf(cards[i+1])!==secOf(c)?'下一节':'下一张',linked(c).length?'chip':'primary'))
@@ -802,7 +802,48 @@ function mountStudy(host,api,books,css){
   }catch{notice.textContent='无法导入。请确认文件来自本册，且所含章节已收录。当前记录未改动。'}
   finally{trigger.disabled=false;notice.scrollIntoView({block:'nearest'})}
  }
+
+ // 气旋与反气旋的课堂追问，局部演示不写入学生成绩。
+ function openPressure(){
+  if($('.pressureLesson'))return
+  const lesson=document.createElement('template')
+  lesson.innerHTML=`<dialog class="pressureLesson" aria-labelledby="lesson">
+<div class="pressureHead"><h2 id="lesson">低压与高压</h2><button id="done">关闭</button></div>
+<p>在同一时刻、同一高度，中心气压低于四周的区域称为低压区，中心气压高于四周的区域称为高压区。</p>
+<table aria-label="中心与四周的气压比较"><thead><tr><th>中心气压</th><th>四周气压</th><th>气压系统</th></tr></thead><tbody>
+<tr><td>1000 百帕</td><td>1001 百帕</td><td>低压</td></tr>
+<tr><td>1000 百帕</td><td>999 百帕</td><td>高压</td></tr></tbody></table>
+<aside class="pressureNote"><p>一个标准大气压为 <span>1013.25 百帕（hPa）</span>。</p><p>判别高、低压时，应比较<strong>中心与四周的气压高低</strong>，不以标准大气压为界。</p></aside>
+<h3>空气柱质量与地面气压</h3>
+<p>地面气压近似等于单位面积上方空气柱的重量。</p>
+<p>假设从地面到大气顶的空气柱与外界没有空气交换。柱内部分空气上升，低层减少的空气质量与高层增加的空气质量相等。<strong>空气柱的总质量不变，地面气压基本不变。</strong></p>
+<p>若高空流出的空气比近地面流入的多，空气柱的总质量减少，地面气压降低。</p>
+<details id="exchange"><summary>例题　地面气压的变化</summary>
+<p>一段时间内，近地面流入 5 份空气，高空分别流出 3 份、5 份或 7 份空气。各份空气的质量相同。判断三种情况下地面气压的变化。</p>
+<div id="cases"><button data-out="3">流出 3 份</button><button data-out="5">流出 5 份</button><button data-out="7">流出 7 份</button></div>
+<div id="demo" aria-live="polite"></div>
+</details>
+</dialog>`
+  const panel=lesson.content.firstElementChild
+  const values={3:'流入量大于流出量，空气柱总质量增加，地面气压升高。',5:'流入量与流出量相等，空气柱总质量不变，地面气压保持不变。',7:'流出量大于流入量，空气柱总质量减少，地面气压降低。'}
+  function volume(x){
+   for(const b of panel.querySelectorAll('[data-out]'))b.setAttribute('aria-pressed',String(+b.dataset.out===x))
+   panel.querySelector('#demo').textContent=values[x]
+  }
+  panel.querySelector('#done').onclick=()=>panel.close()
+  for(const b of panel.querySelectorAll('[data-out]'))b.onclick=()=>{
+   volume(+b.dataset.out)
+   panel.querySelector('#demo').scrollIntoView({block:'nearest'})
+  }
+  panel.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();panel.close()}}
+  panel.onclose=()=>panel.remove()
+  volume(5)
+  root.append(panel)
+  panel.showModal()
+ }
  function back(){
+ const lesson=$('.pressureLesson[open]')
+ if(lesson){lesson.close();return}
  if($('#numbers'))return hideNumbers(true)
  const zoom=$('.zoom')
  if(zoom){zoom.remove();zoom.opener?.focus({preventScroll:true});return}
@@ -821,6 +862,7 @@ function mountStudy(host,api,books,css){
  if(!b)return
  const [act,v]=b.dataset.c.split(':')
  switch(act){
+ case 'pressure':openPressure();break
  case 'backup':backup();break
  case 'export':exportProgress();break
  case 'import':$('#pickBackup').click();break
@@ -907,6 +949,8 @@ function mountStudy(host,api,books,css){
  let startXY
  shell.ontouchstart=e=>{startXY=!e.target.closest('.dataTable,.switches,.river')&&page==='card'&&!$('.zoom')&&e.touches.length===1?e.touches[0]:null}
  shell.ontouchend=e=>{if(!startXY||e.touches.length)return;let dx=e.changedTouches[0].clientX-startXY.clientX,dy=e.changedTouches[0].clientY-startXY.clientY;startXY=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy)){const j=idx+(dx<0?1:-1);if(cards[j])card(j)}}
- shelf()
+ const landing=api.openCard ? cards.findIndex(c=>c.id===api.openCard) : -1
+ if(landing>=0)card(landing)
+ else shelf()
  return {back,refresh,dispose(){stopRiver?.();clearInterval(interval);root.replaceChildren()}}
 }
